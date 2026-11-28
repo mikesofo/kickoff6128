@@ -34,6 +34,14 @@ Kickoff 6128 is an original tribute to *Match Day II* on the Amstrad CPC. It use
 
 ## Release notes
 
+### 10.20
+- First-time shots, weaker foot, referee temper, late all-out attack, extra PA announcements (lineups, cards, other scores, gags). Each has an option.
+
+### 10.19
+- Shots faster/stronger (Shot Power option), faster power gauge, double-tap = max power head-height shot, triple-tap = max power low driven shot; weak shooters sky or miss (stats-based).
+- Keepers: attackers can't poach a held ball, catches glide in (no snap), better angle positioning for high-rated keepers.
+- Fullscreen on first key/tap by default (option).
+
 ### 10.18
 - Through balls: hold to set the power (further runner, further ball); hold L1 (gamepad) or Left Ctrl (keyboard; Right Ctrl for P2) or the Lob key for a lobbed through ball.
 
