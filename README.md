@@ -1,3 +1,4 @@
+<img width="1280" height="2140" alt="Kickoff 6128 Poster@2x" src="https://github.com/user-attachments/assets/6959542d-6009-471b-b5b8-6dd55f4e39ae" />
 # Kickoff 6128
 
 A five-a-side football game that runs in a single HTML file. No assets, no libraries, no install: everything is drawn on an HTML5 canvas.
