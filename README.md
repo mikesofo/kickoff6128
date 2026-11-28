@@ -34,6 +34,10 @@ Kickoff 6128 is an original tribute to *Match Day II* on the Amstrad CPC. It use
 
 ## Release notes
 
+### 10.17
+- Hold to turn: Shift (keyboard) or L3 (gamepad) keeps the ball on your foot while changing direction in Sensible and Goal physics.
+- Crowd goes mostly quiet during the walk-out anthems, with a few whistles.
+
 ### 10.16
 - Tactical shout (Q or pause menu), heavy legs, photo finish freeze frames, goalmouth mud, commentary styles and banter. Wind, tactics board, plans, team talks and stamina already existed.
 
