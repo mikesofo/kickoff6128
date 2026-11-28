@@ -1,4 +1,3 @@
-<img width="1280" height="2140" alt="Kickoff 6128 Poster@2x" src="https://github.com/user-attachments/assets/6959542d-6009-471b-b5b8-6dd55f4e39ae" />
 # Kickoff 6128
 
 A five-a-side football game that runs in a single HTML file. No assets, no libraries, no install: everything is drawn on an HTML5 canvas.
@@ -34,6 +33,26 @@ Kickoff 6128 is an original tribute to *Match Day II* on the Amstrad CPC. It use
 - Line-ups with shirt numbers, a top scorers table and rivalry history
 
 ## Release notes
+
+### 10.16
+- Tactical shout (Q or pause menu), heavy legs, photo finish freeze frames, goalmouth mud, commentary styles and banter. Wind, tactics board, plans, team talks and stamina already existed.
+
+### 10.15
+- Debug pass: feel report limited to three rows so the stats screen fits; full test run clean.
+
+### 10.14
+- Feel tuning options (touch strength, ball roll, player response), double-tap knock-on, loose ball scrambles, tackle variety, keeper extras, AI first touch, advantage reaction, kick lab readout in Free Play, match feel report on the stats screen.
+
+### 10.13
+- Close control: in Sensible and Goal physics styles the skill button keeps the ball tight for about a second instead of knocking it ahead (Classic keeps the knock-on).
+
+### 10.12
+- Sensible Soccer physics: softer dribbling touch.
+- National team and European club matches use international adboards (Coca-Cola, Sony, Visa and more added); Greek matches keep the Greek boards.
+
+### 10.11
+- GOAL STYLE physics option (momentum, loose knock-on touches).
+- SECURE KEEPER HANDS option (default on): fewer spills and parries, keeper at his feet is protected.
 
 ### 10.10
 - Physics style option: SENSIBLE SOCCER (sharper turns, ball knocked ahead with each touch, rolls free) alongside CLASSIC (default).
