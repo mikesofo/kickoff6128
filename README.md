@@ -34,6 +34,9 @@ Kickoff 6128 is an original tribute to *Match Day II* on the Amstrad CPC. It use
 
 ## Release notes
 
+### 10.18
+- Through balls: hold to set the power (further runner, further ball); hold L1 (gamepad) or Left Ctrl (keyboard; Right Ctrl for P2) or the Lob key for a lobbed through ball.
+
 ### 10.17
 - Hold to turn: Shift (keyboard) or L3 (gamepad) keeps the ball on your foot while changing direction in Sensible and Goal physics.
 - Crowd goes mostly quiet during the walk-out anthems, with a few whistles.
