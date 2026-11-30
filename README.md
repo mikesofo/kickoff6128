@@ -34,6 +34,42 @@ Kickoff 6128 is an original tribute to *Match Day II* on the Amstrad CPC. It use
 
 ## Release notes
 
+### 10.33
+- MANAGER DISSENT: when the referee gives a red card against his team, awards a penalty against it, or waves away an obvious foul on it, the touchline manager can explode - shouting, waving his arms - and sometimes the referee sends him to the stands. He walks off, the CPU stops getting tactical shouts from him and the team loses some momentum. PLAYER MOMENTUM (OFF / LIGHT / FULL): players now accelerate and brake instead of changing speed instantly - a sprint takes a few strides to build, a sharp turn costs speed, tired players are slower to pick up pace. LIGHT is the default and keeps the arcade feel; FULL is for the purists. Not used on ice or frost, and not with SENSIBLE or GOAL physics.
+
+### 10.32
+- SNOWFALL: a new weather (WEATHER: SNOWFALL, or rarely in RANDOM, and real snow in LOCAL) - flakes blow across the stadium, the grass slowly turns white during each half, the lines fade, everyone breathes steam, the ground is a little heavy and the orange ball comes out. FROST: a new pitch (PITCH: FROST) - white-blue frozen grass that glitters. The ground is hard, so the ball bounces high and runs fast, and players slip a little when they turn. SNOW and ICE pitches already existed and now also use the orange ball.
+
+### 10.31
+- PITCH INSPECTION: sometimes, before kick off, the referee walks the pitch with two groundsmen and presses his heel into the turf. After rain or a storm it happens about half of the time, in dry weather about one match in ten (just to be sure). The pitch always passes, play starts after about 10 seconds, and any key skips it. Turn it off with PRE-MATCH PITCH INSPECTION in the options.
+
+### 10.30
+- FLOODLIGHT FAILURES are now rarer: about 1 night match in 10 instead of about 1 in 3.
+
+### 10.28
+- ARIS TIFO: a front-view ancient Greek war helmet with GATE 3, in black on yellow.
+
+### 10.27
+- PITCH INVASION: after a derby or a final that has a winner, about 100 of the winning fans can pour over the fence and celebrate with the players, the coach and the bench. In a derby some of them hold lit flares (and the match report says so). It plays on the pitch itself, in the normal long view, right after the final whistle, and any key skips it. Turn it off with PITCH INVASION in the options (it needs the FULL TIME scene option). TIFO UPDATES: AEK now carries a lit bomb, Panionios a blue panther on red, PAOK a black double-headed eagle, Panachaiki a red and black shield, and Aris a front-view ancient Greek helmet with SUPER 3.
+
+### 10.26
+- DERBY TIFO: before a derby kicks off, both ends unveil a pixel-art card-flip tifo, home end first and the away end answering. Each club has its own original emblem in its kit colours - Panathinaikos has a skull and crossbones with GATE 13, Olympiakos a flame with GATE 7, AEK a lightning bolt with ORIGINAL 21, and the other clubs carry the slogan of their existing fan banner. Any key skips it. Turn it off with DERBY TIFO in the options.
+
+### 10.25
+- KEEPER RUSHES OUT: when an attacker is through and the ball is loose near the box, a good keeper sprints out to smother it. Brave keeping wins the race, but a poor keeper can be caught out of his area or foul the attacker. SPRINT BURSTS: hold SHIFT (right shift for player 2, or click the right stick) for a burst of speed that costs extra stamina; the CPU sprints on breakaways. TIRED LEGS: below half stamina players slow down. GOAL-LINE SCRAMBLES: defenders can hack a goal-bound ball off the line, and attackers can poke in a loose ball on the line. TUNNEL TENSION: studs echo in the tunnel, the crowd roars, and in a derby there can be some pushing before the referee steps in.
+
+### 10.24
+- MASCOTS ARE GONE. STAMINA NOW DRAINS PROPERLY (THE STAMINA STRIP UNDER THE SCORE BUG SHOWS IT, AND THE STAMINA DRAIN OPTION SETS HOW FAST). KEEPER PASSES: BETTER GOALKEEPERS PICK SAFER TEAMMATES AND PASS MORE ACCURATELY, AND PICK A WIDE CLEARANCE WHEN THEIR TARGET IS CLOSED DOWN. SENSIBLE AND GOAL PHYSICS: A PLAYER NO LONGER DRAGS ALONG A BALL THAT IS BEHIND HIM. SHOOTING STATS NOW REALLY MATTER: WEAK SHOOTERS HIT POWER SHOTS LESS ACCURATELY AND A LITTLE SOFTER, STRONG ONES THE REVERSE. CAPTAIN INFLUENCE: A FOUL COMMITTED NEAR HIS CAPTAIN IS LESS LIKELY TO BE BOOKED, TEAMMATES WITHIN A FEW STEPS OF THE ARMBAND SHOOT MORE STEADILY, THE CAPTAIN CAN LIFT THE TEAM WITH A GOAL (MARKED C ON THE GOAL CAPTION) AND LOSING HIM TO A RED CARD HURTS THE TEAM. REPLAY STADIUM ECHO: REPLAYS GET A WHOOSH, A MUFFLED CROWD WITH STADIUM REVERB AND A SLOWER COMMENTARY VOICE IN SLOW MOTION.
+
+### 10.23
+- SMOOTHER MOTION: THE BALL AND PLAYERS ARE NOW DRAWN BETWEEN SIMULATION STEPS, SO MOVEMENT NO LONGER JUDDERS WHEN THE GAME SPEED DOES NOT LINE UP WITH YOUR SCREEN (SMOOTH MOTION), AND REPLAYS, SLOW MOTION AND TIME WARP BLEND BETWEEN RECORDED FRAMES INSTEAD OF HOPPING (SMOOTH REPLAYS).
+
+### 10.22
+- FULLSCREEN: WEB PAGES CANNOT GO FULLSCREEN BY THEMSELVES, SO THE GAME ENTERS IT ON YOUR FIRST KEY OR TAP. TO START FULLSCREEN AUTOMATICALLY, USE INSTALL AS AN APP IN THE MENU (OR THE BROWSER INSTALL BUTTON): THE INSTALLED APP NOW OPENS FULLSCREEN. AFTER UPDATING, REINSTALL ONCE IF IT STILL OPENS IN A WINDOW.
+
+### 10.21
+- CRISPER GRAPHICS: SCREEN RESOLUTION (OPTIONS, VIEW) NOW RENDERS THE GAME AT THE SIZE OF YOUR SCREEN BY DEFAULT (AUTO), SO PLAYERS ARE DRAWN SHARP INSTEAD OF BEING SHRUNK OR STRETCHED BY THE BROWSER. STANDARD GOES BACK TO THE OLD FIXED SIZE, HIGH AND ULTRA RENDER EVEN FINER (SLOWER ON OLD DEVICES). CRISP PLAYER OUTLINES MAKES THE DARK EDGE AROUND PLAYERS BOLDER AND SNAPS THEM TO THE PIXEL GRID.
+
 ### 10.20
 - First-time shots, weaker foot, referee temper, late all-out attack, extra PA announcements (lineups, cards, other scores, gags). Each has an option.
 
