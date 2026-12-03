@@ -34,6 +34,25 @@ Kickoff 6128 is an original tribute to *Match Day II* on the Amstrad CPC. It use
 
 ## Release notes
 
+### 10.36
+- **Collisions** (off / light / full): momentum-based player collisions; fair shoulder charges, bowled-over players, and contact fouls (push in the back, charge without playing the ball, obstruction).
+- **Heavy first touch** (on/off): hard passes under pressure, tired players and bad pitches can produce a poor first touch.
+
+### 10.35
+- **Referee in the way**, **uneven bounces**, **deflections**, **ball wear and punctures**, **net damage** (each on/off).
+- **Head clashes and concussion**: header collisions, physio, concussion substitutions.
+- **Boot and kit mishaps**: lost boots and ripped shirts after challenges.
+- **Drinks break**: cooling break on hot days; players walk to the touchline and recover stamina.
+- **Weather forecast**: pre-match broadcast card (sometimes wrong).
+- Stadium clock keeps running through stoppages.
+
+### 10.34
+- **Stadium clock** (on/off): scoreboard clock at the top centre of the back stand in the isometric view; it never stops except at half-time.
+- **Player rivalries** (on/off): one rival pair per match (two in a derby); fouls between them are more likely to be booked and can become a scuffle.
+- **Late-goal drama** (on/off): late winners and equalisers bring the bench and coach onto the pitch and shake the stands.
+- **Tackle replay** (off / close-up / two angles): slow-motion replay of red cards, penalties and many yellows.
+- **Shootout mind games** (on/off): keepers stall, taunt or stare down penalty takers.
+
 ### 10.33
 - MANAGER DISSENT: when the referee gives a red card against his team, awards a penalty against it, or waves away an obvious foul on it, the touchline manager can explode - shouting, waving his arms - and sometimes the referee sends him to the stands. He walks off, the CPU stops getting tactical shouts from him and the team loses some momentum. PLAYER MOMENTUM (OFF / LIGHT / FULL): players now accelerate and brake instead of changing speed instantly - a sprint takes a few strides to build, a sharp turn costs speed, tired players are slower to pick up pace. LIGHT is the default and keeps the arcade feel; FULL is for the purists. Not used on ice or frost, and not with SENSIBLE or GOAL physics.
 
