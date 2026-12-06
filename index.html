@@ -2415,7 +2415,7 @@ function aiSet(sp){
     const dg=Math.abs(gl-p.x),rt=spRoutine(sp);
     if(rt===1){const q=players.filter(o=>o.tm===tm&&!o.gk&&o!==p).sort((a,b)=>dist(a,p)-dist(b,p))[0];if(q){doPass(p,q.x-p.x,q.y-p.y);return}}
     if(rt===2&&dg<190){const tx=gl-dA*30,ty=CY+rnd(-14,14);S.pf=1;kickBall(p,tx-p.x,ty-p.y,lobPower(Math.hypot(tx-p.x,ty-p.y)),0,true);return}
-    if(dg<145&&Math.random()<.75){const wl=S.wallOn&&Math.random()<.5;kickBall(p,gl-p.x,CY+rnd(-17,17)-p.y,wl?.78:.85,wl?rnd(-.03,.03):rnd(-.012,.012),wl||Math.random()<.2)}
+    if(dg<112&&Math.random()<.75){const wl=S.wallOn&&Math.random()<.5;kickBall(p,gl-p.x,CY+rnd(-17,17)-p.y,wl?.78:.85,wl?rnd(-.03,.03):rnd(-.012,.012),wl||Math.random()<.2)}
     else{const q=passTarget(p,dA,0)||passTarget(p,dA,rnd(-.8,.8));if(q)doPass(p,q.x-p.x,q.y-p.y);else kickBall(p,dA,rnd(-.5,.5),.7,0,true)}
   }else{
     if(sp.kind==='PEN'){if(sp.pst==null){const r=Math.random();sp.pst=r<.68?0:r<.8?1:r<.93?2:3}S.penSt=sp.pst}
@@ -2552,7 +2552,7 @@ function humanStep(h){
   }
   {
     const cr=(h.sfx||p.fx)*p.fy-(h.sfy||p.fy)*p.fx;
-    if(inp.pr&&has&&!S.pso&&!S.sp&&!dead&&!h.charging&&!p.gk){if(O.trn&&O.phy>0){p.cc=S.t+6;p.tn=S.t+4;p.shield=0;if(!(p.tnm>S.t))sr.textContent='Turning with the ball';p.tnm=S.t+30;p.aiS=0}else{if(!(p.shield>0))sr.textContent='Shielding the ball';p.shield=8;p.aiS=0}}else if(!p.aiS)p.shield=Math.max(0,(p.shield||0)-1);
+    if(inp.pr&&has&&!S.pso&&!S.sp&&!dead&&!h.charging&&!p.gk&&!(p.ccCool>S.t)&&!((p.ccH=(p.ccH||0)+1)>150&&(p.ccCool=S.t+110,p.ccH=0,p.cc=0,1))){if(O.trn&&O.phy>0){p.cc=S.t+6;p.tn=S.t+4;p.shield=0;if(!(p.tnm>S.t))sr.textContent='Turning with the ball';p.tnm=S.t+30;p.aiS=0}else{if(!(p.shield>0))sr.textContent='Shielding the ball';p.shield=8;p.aiS=0}}else{if(!inp.pr)p.ccH=0;if(!p.aiS)p.shield=Math.max(0,(p.shield||0)-1)}
     if(pressV&&!h.charging&&!S.pso&&!dead&&!(p.skc>0)&&!(p.lunge>0)){
       acnt('skill',20,'skill');tuEv('skill');
       if(!has&&ball.z>=15&&ball.z<34&&dist(p,ball)<22&&Math.abs(p.x-(sd?X0:X1))<135&&!S.sp){
@@ -2941,8 +2941,8 @@ function aiMove(p){
     tx=gx;ty=p.y<CY?CY-GH*.5:CY+GH*.5;
     const press=players.some(q=>q.tm!==p.tm&&!q.gk&&dist(q,p)<15);
     const tu=S.tr&&S.tr.tut;
-    if(!tu&&p.th<=0&&dg>=125&&Math.random()<(dspOn(teamOf(p.tm))?.03:.012)){kickBall(p,gx-p.x,CY-p.y,.7+.3*Math.random(),0,true);p.th=50}
-    if(p.th<=0&&dg<(tu?55:105+(dspOn(teamOf(p.tm))?28:0))&&Math.abs(p.y-CY)<64){
+    if(!tu&&p.th<=0&&dg>=125&&Math.random()<(dspOn(teamOf(p.tm))?.004:.0015)){kickBall(p,gx-p.x,CY-p.y,.7+.3*Math.random(),0,true);p.th=50}
+    if(p.th<=0&&(dg<(tu?55:101)||(!tu&&dg<130&&Math.random()<.004))&&Math.abs(p.y-CY)<64){
       const ay=CY+rnd(-GH*.7,GH*.7)*(1.15-D.aim*.3);
       kickBall(p,gx-p.x,ay-p.y,.7+.3*D.aim*Math.random(),rnd(-1,1)*.012*D.aim);
       p.th=40;
@@ -3035,7 +3035,7 @@ function ballStep(){
   const hk=players.find(q=>q.gk&&q.hold>0);
   if(hk){
     hk.hold--;
-    {const kx=hk.x+(hk.tm?-3:3),k=O.gkt?.3:1;ball.x+=(kx-ball.x)*k;ball.y+=(hk.y-ball.y)*k;ball.z=O.gkt&&ball.z>.4?ball.z*.7:0}ball.vx=0;ball.vy=0;ball.vz=0;ball.sp=0;S.owner=hk;
+    {const kx=hk.x+(hk.tm?-3:3),k=.3;ball.x+=(kx-ball.x)*k;ball.y+=(hk.y-ball.y)*k;ball.z=O.gkt&&ball.z>.4?ball.z*.7:0}ball.vx=0;ball.vy=0;ball.vz=0;ball.sp=0;S.owner=hk;
     if(hk.hold<=0){
       const h=HU.find(q=>q.ctrl===hk);
       const gkf=S.gkF?1:0;S.gkF=0;if(h&&(h.ix||h.iy))gkDistribute(hk,h.ix,h.iy,gkf);else gkDistribute(hk,0,0,gkf);
@@ -3057,7 +3057,7 @@ function ballStep(){
     if(p.wall)continue;
     const dv=!!(p.dive&&p.dive.t<p.dive.dur+4);
     if(p.cd>0||(!p.gk&&p.jz>2.5)||ball.z>(p.gk?(dv?36:26)+p.jz*1.6:11))continue;
-    const d=dist(p,ball)-(dv?(O.gkt?6.5:9):0)-(p.gk?((Math.abs(p.x-(p.tm?X1:X0))<44&&Math.hypot(ball.vx,ball.vy)<2.2)?(O.gkp?6.5:4.5):(O.gkp?3:2)):0);
+    const d=dist(p,ball)-(dv?(O.gkt?4.5:5.5):0)-(p.gk?((Math.abs(p.x-(p.tm?X1:X0))<44&&Math.hypot(ball.vx,ball.vy)<2.2)?(O.gkp?5:3.5):(O.gkp?2:1.2)):0);
     if(O.phy>0&&!p.gk&&!dv&&dist(p,ball)>6.4)continue;/* Sensible / Goal: no ownership of a ball that is not at his feet */
     if(d<bd){bd=d;best=p}
   }
@@ -3118,6 +3118,8 @@ function ballStep(){
           ball.vx=bx;ball.vy=by;p.tap=O.phy===2?13:8}
       }else if(d<5.2){ball.vx=(p.x+p.fx*4.2-ball.x)*.28;ball.vy=(p.y+p.fy*4.2-ball.y)*.28}
     }else{
+      if(O.phy>0&&p.cc>S.t&&!S.sp&&!S.pso&&!S.tr){const q=players.find(q=>q.tm!==p.tm&&!q.gk&&!q.ref&&!(q.fall>0)&&dist(q,p)<4.5);
+        if(q&&Math.random()<.07){p.cc=0;p.cd=22;p.ccCool=S.t+40;ball.vx=(q.x-p.x)*.35+rnd(-.5,.5);ball.vy=(q.y-p.y)*.35+rnd(-.5,.5);lastTouch=q.tm;S.msg='LOST IT!';S.msgT=25;return}}
       const tx=p.x+p.fx*5,ty=p.y+p.fy*5;
       ball.vx=p.vx+(tx-ball.x)*.25;ball.vy=p.vy+(ty-ball.y)*.25;
       ball.sp=0;ball.z=0;ball.vz=0;lastTouch=p.tm;
@@ -5839,6 +5841,7 @@ const INSTR=[
  ['MANAGER CAREER (10.0)','Competitions > Manager Career: pick a club and play whole league seasons. You earn budget for each result (win 3, draw 1, plus 1 for scoring three). Spend 2 to train a player (his weakest skill goes up one, twice per season each) and 5 to sign a star in the transfer window (open at the start of the season and at mid-season); sell a player for 3. Between seasons the young improve and veterans decline or retire. The board sets a target position that tightens every year. Switch it off with Options > Manager Career.'],
  ['HALL OF FAME AND HISTORY (10.0)','Records and Extras > Hall of Fame keeps your personal bests: biggest win, fastest goal, longest unbeaten run, longest-range goal, most goals in a match, hat-tricks, tutorial stars, achievements and stickers. Match History keeps the last 40 matches with scorers and a written match story, also shown on the full-time screen. Options: Match Story and History, Hall of Fame Records.'],
  ['CLUB CREATOR AND FORMATIONS (10.0)','Team and Players > Club Creator: pick any club slot, name it, make a badge from up to three letters in four styles, roll random kit colours or a random squad with 1980s shirt numbers, then fine-tune in the editors. Tactics Board > Formation Library: save a formation into three slots, load it onto either team, mirror it left to right or copy team 1 to team 2.'],
+ ['NEW IN 10.45','FAIRER BALL CONTROL: in Sensible and Goal styles the L3 close control can no longer be held forever (about 2.5 seconds, then a short rest) and a defender who gets right up to you can now poke the ball away. Keepers now only catch what reaches their hands, with no snapping from a distance. The computer shoots from its attacking third only, with just the odd speculative effort.'],
  ['NEW IN 10.44','MORE CROWD VARIETY: ten more recorded stretches of crowd and three more goal swells were added (about 25 in all). Every chant now mixes two or three long layers picked at random from the whole set with random pitch, timing, pan and reverb, and every goal cheer is a random recorded swell with an optional second crowd layer on top, so no two chants or cheers sound the same. AERIAL ANIMATIONS: a player in the air now moves like one - coiling back as he jumps for a high ball and snapping forward into the header, a flying volley with the standing leg tucked and the striking leg whipped high in front, and a bicycle kick with the body flipping backwards, one leg scissored up and the other kicked back. Replays show the jumps and aerial poses too.'],
  ['NEW IN 10.43','CHANTS 2 now sounds much more like the recording and is far less repetitive: eight more stretches of the real crowd were added (chosen to be different from each other), and every chant is two long layers of the real crowd - a different clip, start point and speed each time - with only a quiet rhythm of short bursts and a soft drum on top.'],
  ['NEW IN 10.42','CHANTS 2 (RECORDED): a new CHANT STYLE and the new default, using real crowd recordings that you supplied (a general stadium crowd and a booing crowd). The ambient crowd bed is now the recording, louder, blending a calm bed and a roaring bed as the atmosphere rises; chants gate slices of the real crowd with the rhythm of the song, with a soft drum and the hand claps on top; boos are the real booing. For goals the recorded roar is mixed under the built-in cheer (a goal recording can be added later). If the recordings are still loading, or you pick another style, the previous LIVE CROWD synth plays instead.'],
@@ -11335,7 +11338,7 @@ function buildMenu(m){
   case'about':
     sp.title='ABOUT KICKOFF 6128';sp.w=330;
     sp.lines=['AN ORIGINAL FIVE-A-SIDE FOOTBALL GAME','A TRIBUTE TO MATCH DAY II','AND THE 8-BIT CLASSICS OF THE AMSTRAD CPC','',
-      'VERSION 10.44','ONE FILE. NO ASSETS. PURE CANVAS.','','CREATED BY M. SOFOPOULOS','MSOFOPOULOS@GMAIL.COM','BUILT WITH CLAUDE','',
+      'VERSION 10.45','ONE FILE. NO ASSETS. PURE CANVAS.','','CREATED BY M. SOFOPOULOS','MSOFOPOULOS@GMAIL.COM','BUILT WITH CLAUDE','',
       'CLUB NAMES ARE USED FOR FUN ONLY','AND ARE NOT AFFILIATED OR OFFICIAL'].concat(ERRL?[''].concat(wrapTxt('LAST ERROR: '+ERRL,46)):[]);
     I.push({k:'act',label:'THE 10.0 STORY',fn:()=>goMenu('ten')});
     I.push({k:'act',label:'BACK',fn:back});
@@ -11804,7 +11807,7 @@ let instEv=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e});
 addEventListener('appinstalled',()=>{instEv=null});
 try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{})})}catch(e){}
-const APPV='10.44';
+const APPV='10.45';
 const UPD={nw:'',st:'',ck:0};
 function updNewer(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<4;i++){const p=x[i]||0,q=y[i]||0;if(p!==q)return p>q}return false}
 async function updCheck(manual){

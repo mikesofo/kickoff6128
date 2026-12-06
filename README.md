@@ -34,6 +34,11 @@ Kickoff 6128 is an original tribute to *Match Day II* on the Amstrad CPC. It use
 
 ## Release notes
 
+### 10.45
+- Sensible/Goal L3 close control is time-limited and can be lost to close defenders, not only to tackles.
+- Keepers catch only what reaches their hands (shorter reach, no snap to the keeper).
+- CPU shoots mainly from the final third; long shots are rare.
+
 ### 10.44
 - Many more crowd samples (about 25) and randomised layering: chants and goal cheers vary every time.
 - Aerial animations: header (coil and snap), volley (tucked standing leg, whipped striking leg), bicycle kick (flip, scissor legs). Replays include jumps and aerial poses.
