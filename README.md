@@ -34,6 +34,36 @@ Kickoff 6128 is an original tribute to *Match Day II* on the Amstrad CPC. It use
 
 ## Release notes
 
+### 10.44
+- Many more crowd samples (about 25) and randomised layering: chants and goal cheers vary every time.
+- Aerial animations: header (coil and snap), volley (tucked standing leg, whipped striking leg), bicycle kick (flip, scissor legs). Replays include jumps and aerial poses.
+
+### 10.43
+- CHANTS 2: eight more crowd clips and chants built from two long unchopped layers of the real crowd, so they vary and sound like the recording.
+
+### 10.42
+- New chant style and default, CHANTS 2 (RECORDED): ambient bed, chants, goal roar and boos built from real crowd recordings supplied by the author (generic stadium crowd and booing, trimmed and normalised, embedded as 24 kbps MP3). Goals mix the recorded roar with the built-in cheer. Falls back to LIVE CROWD while loading.
+- Crowd recordings: supplied by the project owner - check their licence before redistributing the project.
+
+### 10.41
+- Stamina drains at half the old rate.
+- Body-contact fouls give far fewer cards and no longer count towards bookings for repeated fouls.
+- New default chant style, LIVE CROWD: shouted, ragged, many-voiced crowd with breath noise, consonant snaps and a compressor. Older styles remain selectable.
+
+### 10.40
+- Fixed the magnetic ball in Sensible and Goal style control: a player only touches the ball when it is within reach.
+- Evolving chants and banners (option): the stands pick the chant from the match situation and unfurl mood banners (NEVER GIVE UP, WE ARE THE CHAMPIONS, THIS IS OUR CITY...).
+- Career: fan mood (0-100%) from results and objectives, attendance and sell-outs, and stadium upgrades (new stand, ultras end with scarves, LED arena).
+
+### 10.39
+- Opening screen redrawn: raked stands along the pitch edges, ad boards, hanging banners, and the full pitch visible behind the title.
+
+### 10.38
+- **Random event frequency** (rare / normal / often, default rare): scales pitch invaders, weather events, fan invasions, pitch inspections, scuffles, mishaps and other surprises. Rare is about a third of the old rate.
+
+### 10.37
+- **Keeper elite aid** (on/off): level 4 and 5 goalkeepers hold more shots, almost never fumble, and distribute more accurately to the safest open team-mate. The stadium clock was removed.
+
 ### 10.36
 - **Collisions** (off / light / full): momentum-based player collisions; fair shoulder charges, bowled-over players, and contact fouls (push in the back, charge without playing the ball, obstruction).
 - **Heavy first touch** (on/off): hard passes under pressure, tired players and bad pitches can produce a poor first touch.
@@ -44,10 +74,8 @@ Kickoff 6128 is an original tribute to *Match Day II* on the Amstrad CPC. It use
 - **Boot and kit mishaps**: lost boots and ripped shirts after challenges.
 - **Drinks break**: cooling break on hot days; players walk to the touchline and recover stamina.
 - **Weather forecast**: pre-match broadcast card (sometimes wrong).
-- Stadium clock keeps running through stoppages.
 
 ### 10.34
-- **Stadium clock** (on/off): scoreboard clock at the top centre of the back stand in the isometric view; it never stops except at half-time.
 - **Player rivalries** (on/off): one rival pair per match (two in a derby); fouls between them are more likely to be booked and can become a scuffle.
 - **Late-goal drama** (on/off): late winners and equalisers bring the bench and coach onto the pitch and shake the stands.
 - **Tackle replay** (off / close-up / two angles): slow-motion replay of red cards, penalties and many yellows.
