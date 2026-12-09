@@ -34,6 +34,43 @@ Kickoff 6128 is an original tribute to *Match Day II* on the Amstrad CPC. It use
 
 ## Release notes
 
+### 10.56
+- Animation pack 2: dust/grass particles, richer GK dive/landing/get-up, tumbling fouled players, keeper holds ball, referee whistle pose, throw-in wind-up, conceding-side reaction, wall jump, sweat.
+
+### 10.55
+- Animation overhaul: three-quarter views, kick backswing/follow-through, dribbling touches, turn lean and braking skid, steadier head, shoulder sway, shirt flutter, header snap, goalkeeper ready stance, celebration variants, tired pose, top-down run cycle.
+
+### 10.54
+- Screen keep-awake: wake lock requested at start, on input and on return to the tab, re-requested if released; hidden-video fallback.
+
+### 10.53
+- Through ball gauge slower; through balls weaker.
+
+### 10.52
+- Keeper smothers a ball that sits between him and an attacker.
+
+### 10.51
+- New run cycle: heel strike, steady stance, toe-off, swing; arms follow legs; eased speed transitions; smoother kick recovery.
+
+### 10.50
+- Acceleration rating visible in line-up, Club Creator and Career training.
+- Faster turning with the ball in Sensible/Goal; ball no longer left behind on sharp turns.
+- Ball animation: realistic rolling patches, no fake hopping. Player lean and idle sway.
+
+### 10.49
+- New per-player acceleration rating (1-5), separate from pace (top speed).
+
+### 10.48
+- Keepers protect loose balls and block tackles; no more easy losses to attackers.
+- Smoother, more natural movement (turning, run-up, slowing on sharp turns).
+- Pass and through ball follow the held direction.
+
+### 10.47
+- Refined player run animation: knees, stride, bounce, lean, bent arm swing, alternating feet in front/back views.
+
+### 10.46
+- CPU passes and plays through balls much more; shoots mainly from close range or when no teammate is free.
+
 ### 10.45
 - Sensible/Goal L3 close control is time-limited and can be lost to close defenders, not only to tackles.
 - Keepers catch only what reaches their hands (shorter reach, no snap to the keeper).
