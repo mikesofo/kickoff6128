@@ -34,6 +34,17 @@ Kickoff 6128 is an original tribute to *Match Day II* on the Amstrad CPC. It use
 
 ## Release notes
 
+### 10.62
+
+- 14 new crowd clips (from the Grok recordings) join the chant and cheer pool; a new goal-cheer recording plays when a team scores.
+- Running legs: stride tied to distance travelled (no foot sliding), stronger rearward leg extension, cadence retuned.
+
+### 10.62
+
+- 14 new crowd clips (from the Grok recordings) join the chant and cheer pool; a new goal-cheer recording plays when a team scores.
+- Running legs: stride tied to distance travelled (no foot sliding), stronger rearward leg extension, cadence retuned.
+- Running arms use fixed-length upper arm and forearm (no stretched hands).
+
 ### 10.61
 
 - Running lean reduced to look natural, not hunched.
