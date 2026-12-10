@@ -34,6 +34,11 @@ Kickoff 6128 is an original tribute to *Match Day II* on the Amstrad CPC. It use
 
 ## Release notes
 
+### 10.60
+
+- Running players lean clearly forward from the hips (head leads).
+- Keeper scoop: a ball at the keeper's feet is picked up with a bend, reach and rise animation.
+
 ### 10.59
 
 - Referee arm signals now also show when he faces towards or away from the camera.

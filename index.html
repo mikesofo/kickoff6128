@@ -3048,7 +3048,10 @@ function ballStep(){
   const hk=players.find(q=>q.gk&&q.hold>0);
   if(hk){
     hk.hold--;
-    {const kx=hk.x+(hk.tm?-3:3),k=.3;ball.x+=(kx-ball.x)*k;ball.y+=(hk.y-ball.y)*k;ball.z=O.gkt&&ball.z>.4?ball.z*.7:0}ball.vx=0;ball.vy=0;ball.vz=0;ball.sp=0;S.owner=hk;
+    if(!(S.t-(hk.hpT||-9)<=2)){hk.pk=ball.z<1.5&&!hk.dive?1:0;hk.pkF=0}hk.hpT=S.t;hk.pkF=(hk.pkF||0)+1;
+    {const pq=hk.pk?Math.min(1,hk.pkF/14):0,kx=hk.x+(hk.tm?-1:1)*(hk.pk?1.75-.5*Math.max(0,(pq-.45)/.55):3),k=hk.pk?.6:.3;ball.x+=(kx-ball.x)*k;ball.y+=(hk.y-ball.y)*k;
+     if(hk.pk&&hk.pkF<=16){const q=hk.pkF/14;ball.z=q<.45?0:Math.min(1,(q-.45)/.55)*8.5}
+     else ball.z=hk.pk?8.5:(O.gkt&&ball.z>.4?ball.z*.7:0)}ball.vx=0;ball.vy=0;ball.vz=0;ball.sp=0;S.owner=hk;
     if(hk.hold<=0){
       const h=HU.find(q=>q.ctrl===hk);
       const gkf=S.gkF?1:0;S.gkF=0;if(h&&(h.ix||h.iy))gkDistribute(hk,h.ix,h.iy,gkf);else gkDistribute(hk,0,0,gkf);
@@ -5272,15 +5275,16 @@ function drawP0(p){
   const wh=!!(p.ref&&S.whT!=null&&S.t-S.whT<26);
   const rs=(p.ref&&O.rsg&&S.rsig&&!S.replay&&!TDV())?S.rsig:null,rsu=rs?Math.max(0,Math.min(1,rs.t/10,(85-rs.t)/12)):0;
   const holdB=!!(p.gk&&p.hold>0&&!p.dive&&!cel);
+  const pkq=(holdB&&p.pk)?Math.min(1,(p.pkF||0)/14):1,pkA=pkq<.45?pkq/.45:1,pkB=pkq<.45?0:(pkq-.45)/.55,pkBend=holdB&&p.pk&&pkq<1?(pkq<.45?pkA:1-pkB):0;
   const gait=uu=>{uu=((uu%1)+1)%1;const A2=A*A;if(uu<.4){const w=uu/.4;return{fx:7*A*(1-2*w)+1.2*A,lf:0,th:(-.3*w+.1)*A}}
     const w=(uu-.4)/.6,e=w*w*(3-2*w);return{fx:7*A*(-1+2*e)+1.2*A*(1-w),lf:(3.2*A+4.6*A2)*Math.pow(Math.sin(Math.PI*Math.pow(w,.8)),1.1),th:(.75*Math.sin(Math.PI*Math.min(1,w*1.25))-.2)*A}};
   const gu=ph/(2*PI),lg=[gait(gu),gait(gu+.5)];
-  let cut=0,cutH=0;const run=A>0&&!up&&!(p.cd>=15&&!p.gk),bob=run?(.5-.5*Math.cos(4*PI*(gu-.2)))*2.2*A:(A===0&&!up&&!(p.cd>=15&&!p.gk)?(Math.sin(S.t*(tired?.22:.07)+p.i*1.7+p.tm)*.5+.5)*(tired?.9:.45):0);let lean=run?A*(1+.8*(1-Math.min(1,p.rmp||0))):(tired?.9:0);
+  let cut=0,cutH=0;const run=A>0&&!up&&!(p.cd>=15&&!p.gk),bob=run?(.5-.5*Math.cos(4*PI*(gu-.2)))*2.2*A:(A===0&&!up&&!(p.cd>=15&&!p.gk)?(Math.sin(S.t*(tired?.22:.07)+p.i*1.7+p.tm)*.5+.5)*(tired?.9:.45):0);let lean=run?A*(2.1+.9*(1-Math.min(1,p.rmp||0))):(tired?.9:0);
   let crouch=turnK*1.1+(gr?1.1:0)+(tired?.7:0),hdx=0,hdy=0,hsh=0;const sway=run?Math.sin(ph)*.4*A:0;
   if(brk&&run){lean=-1.7*brk;crouch+=.5*brk}
   if(drib){lean+=.35;hdx+=.5;hdy+=.7;crouch+=.3}
   if(sad){hdy+=1.1;lean+=.7}
-  if(holdB){lean+=.3;crouch+=.3}
+  if(holdB){lean+=.3+3*pkBend;crouch+=.3+6*pkBend;hdy+=1.6*pkBend}
   if(p.ptT!==S.t){p.ptT=S.t;
     if(p.lunge>0&&S.t%2===0)ptx(p.x-p.fx*3,p.y-p.fy*3,2,Math.random()<.5?'#8b6b3a':'#3f9a35',.5,1,1);
     if(brk>.5&&run&&S.t%3===0)ptx(p.x-p.fx*2,p.y-p.fy*2,2,'#d8c8a0',.35,.7,1);
@@ -5320,6 +5324,7 @@ function drawP0(p){
       const sg=i?-1:1,hxo=cel?1.4*sg:up?(far?1.8:3.8):-lg[i].fx*.95,sh=[.4+(far?-1:1)*w0*1.5,-16.4];
       let ov=null;
       if(tired)ov=[sh[0]+(far?-1.6:2.6),-11.2,sh[0]+(far?-3.2:4.2),-14];
+      else if(holdB&&p.pk&&pkq<1){const hold=[sh[0]+(far?2.2:3.6),-11.8,sh[0]+(far?.4:1.4),-11.4],rst=[sh[0]+.6,-10.8,sh[0]+.4,-13.6],rch=[sh[0]+(far?4:5.2),-2.4,sh[0]+(far?2.2:2.8),-7.4],A1=pkq<.45?rst:rch,B1=pkq<.45?rch:hold,e=pkq<.45?pkA:pkB;ov=[0,1,2,3].map(j=>A1[j]+(B1[j]-A1[j])*e)}
       else if(holdB)ov=[sh[0]+(far?1.4:3),-14.2,sh[0]+(far?-.2:1.6),-12.6];
       else if(sad)ov=[sh[0]+(far?.4:1.6),-24.2,sh[0]+(far?-.6:2.6),-20.4];
       if(rs&&rsu>0&&view==='s'&&(!far||rs.k===0)){const sn=rs.d*mir,e=rsu;let tg;
@@ -5355,7 +5360,7 @@ function drawP0(p){
     if(back3){E(.3,-21.9,2.9,2.95,k.hair,true)}else{E(-.1,-21.3,.7,.9,DRK,true);R(.4,-19.3,2.6,.5,DRK,true);E(.6+1.3*yw,-21.8,.45,.55,'#101010',true);E(.6+2.5*yw,-21.2,.55,.5,k.skin,true);R(.6+1.6*yw,-19.9,.9,.3,'#a0524a',true)}
   }else{
     const back=view==='b';
-    const ovf=sg=>(rs&&rsu>0&&(sg>0||rs.k===0))?(()=>{const t=rs.k===2?[sg*7.2,-17.6]:rs.k===1?[sg*5.2,-9.6]:[sg*6.4,-14.6+Math.sin(rs.t*.3)*1.2],r0=[sg*4.3,-10.6];return[r0[0]+(t[0]-r0[0])*rsu,r0[1]+(t[1]-r0[1])*rsu]})():tired?[sg*3.9,-11.2]:holdB?[sg*1.5,-13.6]:sad?[sg*2.4,-24.2]:(wh&&sg>0)?[sg*1.1,-20.4]:held?[sg*3,-25.2+(((HU.find(h=>h.ctrl===p)||{}).tc||0)/42)*2.4]:gr?[sg*5.6,-12.6]:(cel&&!held)?(cv===1?[sg*7.6,-16.8]:cv===2?(sg>0?[sg*4.7,-24.3]:[sg*3.4,-9.8]):null):null;
+    const ovf=sg=>(rs&&rsu>0&&(sg>0||rs.k===0))?(()=>{const t=rs.k===2?[sg*7.2,-17.6]:rs.k===1?[sg*5.2,-9.6]:[sg*6.4,-14.6+Math.sin(rs.t*.3)*1.2],r0=[sg*4.3,-10.6];return[r0[0]+(t[0]-r0[0])*rsu,r0[1]+(t[1]-r0[1])*rsu]})():tired?[sg*3.9,-11.2]:holdB?(p.pk&&pkq<1?(pkq<.45?[sg*(4.3-1.8*pkA),-10.6-(-10.6+3.2)*0-(7.4*pkA)]:[sg*2.5-sg*1*pkB,-3.2-10.4*pkB]):[sg*1.5,-13.6]):sad?[sg*2.4,-24.2]:(wh&&sg>0)?[sg*1.1,-20.4]:held?[sg*3,-25.2+(((HU.find(h=>h.ctrl===p)||{}).tc||0)/42)*2.4]:gr?[sg*5.6,-12.6]:(cel&&!held)?(cv===1?[sg*7.6,-16.8]:cv===2?(sg>0?[sg*4.7,-24.3]:[sg*3.4,-9.8]):null):null;
     const leg=(sg,i)=>{
       const l=lg[i],fy=-l.lf*.9-1.2-Math.max(0,-l.fx*(back?-1:1))*.5,lx=sg*(1.45+(gr?.8:0));
       const hy=-10.5+(run?.8:0)+crouch*.8,ky=hy+(fy-hy)*.5;
@@ -5402,8 +5407,9 @@ function drawP0(p){
      const ha=p.air&&p.air.k==='head'?S.t-p.air.t:99;if(ha<14&&(p.jz||0)>.5){const u=1-ha/14;hdx+=2*u;hdy+=.9*u;hsh=-.1*u}
      const cr=crouch*.8,sx0=sway*mir;
      sprite(ops.slice(0,cut),x,yy,mir);
-     sprite(ops.slice(cut,cutH),x+sx0,yy-bob+cr,mir,view==='s'?-.06*lean:0);
-     sprite(ops.slice(cutH),x+(-sway*.5+hdx)*mir,yy-bob*.45+cr+hdy,mir,(view==='s'?-.045*lean*.35:0)+hsh);
+     const LS=view==='s'?-.1*lean:0,LX=LS*10*mir;
+     sprite(ops.slice(cut,cutH),x+sx0+LX,yy-bob+cr,mir,LS);
+     sprite(ops.slice(cutH),x+(-sway*.5+hdx)*mir+LX,yy-bob*.45+cr+hdy,mir,LS+hsh);
    }else sprite(ops,x,yy,mir);}
 }
 function hairStyle(p){{const lk=lookOf(p);if(lk[2]!=null)return lk[2]}const q=(p.i*5+clubOf(p)*3+(p.num||SHIRT[p.i]||0))%7;return q>5?0:q}
@@ -5937,6 +5943,7 @@ const INSTR=[
  ['MANAGER CAREER (10.0)','Competitions > Manager Career: pick a club and play whole league seasons. You earn budget for each result (win 3, draw 1, plus 1 for scoring three). Spend 2 to train a player (his weakest skill goes up one, twice per season each) and 5 to sign a star in the transfer window (open at the start of the season and at mid-season); sell a player for 3. Between seasons the young improve and veterans decline or retire. The board sets a target position that tightens every year. Switch it off with Options > Manager Career.'],
  ['HALL OF FAME AND HISTORY (10.0)','Records and Extras > Hall of Fame keeps your personal bests: biggest win, fastest goal, longest unbeaten run, longest-range goal, most goals in a match, hat-tricks, tutorial stars, achievements and stickers. Match History keeps the last 40 matches with scorers and a written match story, also shown on the full-time screen. Options: Match Story and History, Hall of Fame Records.'],
  ['CLUB CREATOR AND FORMATIONS (10.0)','Team and Players > Club Creator: pick any club slot, name it, make a badge from up to three letters in four styles, roll random kit colours or a random squad with 1980s shirt numbers, then fine-tune in the editors. Tactics Board > Formation Library: save a formation into three slots, load it onto either team, mirror it left to right or copy team 1 to team 2.'],
+ ['NEW IN 10.60','MORE NATURAL RUNNING AND KEEPER PICK-UP: runners now lean clearly forward from the hips, with the head leading. When the ball is at the keeper\'s feet inside his area he bends down, reaches with both hands, scoops it up and rises with it to his chest.'],
  ['NEW IN 10.59','REFEREE SIGNALS FROM THE FRONT: when the referee faces or turns his back to the camera, his advantage, penalty and free kick arm signals now show too (they only appeared from the side before).'],
  ['NEW IN 10.58','FIXES: the ball in a throw-in now sits in the thrower\'s hands above his head instead of floating away. The referee\'s decision signals (advantage, penalty, free kick) use proper bent arms with sleeves and a natural raise and lower. The semicircle on each penalty area now meets the box line at both ends in the isometric view.'],
  ['NEW IN 10.57','RUNNING FIXED: no more race-walking. Real running gait with a short ground contact, a flight phase between strides, higher knees, longer stride, a bouncing body and bent arms pumping.'],
@@ -11449,7 +11456,7 @@ function buildMenu(m){
   case'about':
     sp.title='ABOUT KICKOFF 6128';sp.w=330;
     sp.lines=['AN ORIGINAL FIVE-A-SIDE FOOTBALL GAME','A TRIBUTE TO MATCH DAY II','AND THE 8-BIT CLASSICS OF THE AMSTRAD CPC','',
-      'VERSION 10.59','ONE FILE. NO ASSETS. PURE CANVAS.','','CREATED BY M. SOFOPOULOS','MSOFOPOULOS@GMAIL.COM','BUILT WITH CLAUDE','',
+      'VERSION 10.60','ONE FILE. NO ASSETS. PURE CANVAS.','','CREATED BY M. SOFOPOULOS','MSOFOPOULOS@GMAIL.COM','BUILT WITH CLAUDE','',
       'CLUB NAMES ARE USED FOR FUN ONLY','AND ARE NOT AFFILIATED OR OFFICIAL'].concat(ERRL?[''].concat(wrapTxt('LAST ERROR: '+ERRL,46)):[]);
     I.push({k:'act',label:'THE 10.0 STORY',fn:()=>goMenu('ten')});
     I.push({k:'act',label:'BACK',fn:back});
@@ -11929,7 +11936,7 @@ let instEv=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e});
 addEventListener('appinstalled',()=>{instEv=null});
 try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{})})}catch(e){}
-const APPV='10.59';
+const APPV='10.60';
 const UPD={nw:'',st:'',ck:0};
 function updNewer(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<4;i++){const p=x[i]||0,q=y[i]||0;if(p!==q)return p>q}return false}
 async function updCheck(manual){
