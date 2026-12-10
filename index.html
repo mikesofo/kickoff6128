@@ -3045,6 +3045,12 @@ function ballStep(){
       say('THE KEEPER HAS HELD IT FOR TOO LONG - INDIRECT FREE KICK');S.msg='5 SECOND RULE';S.msgT=60;
       const t=startSet('FREE',1-k.tm,clamp(k.x,X0+8,X1-8),k.y);S.ind={k:S.lastK,tm:1-k.tm};return}
   }else S.gkT=0;
+  /* a keeper who has the ball under control and is pushed and pulled by an opponent for more than 2 seconds: foul on the attacker */
+  {let kf=null;
+   if(po&&!S.sp&&!S.tr&&!S.pso&&!S.demo&&O.fouls&&Math.abs(po.x-(po.tm?X1:X0))<PBD&&Math.abs(po.y-CY)<PBH){
+     for(const q of players)if(q.tm!==po.tm&&!q.gk&&!q.ref&&!(q.fall>0)&&dist(q,po)<8.5){kf=q;break}}
+   if(kf){if((S.kC=(S.kC|0)+1)>120){S.kC=0;const k=po;S.owner=null;for(const q of players)q.hold=0;say('THE KEEPER IS BEING HARASSED - FOUL ON THE ATTACKER');foul(kf,k);return}}
+   else S.kC=0}
   const hk=players.find(q=>q.gk&&q.hold>0);
   if(hk){
     hk.hold--;
@@ -5279,7 +5285,7 @@ function drawP0(p){
   const gait=uu=>{uu=((uu%1)+1)%1;const A2=A*A;if(uu<.4){const w=uu/.4;return{fx:7*A*(1-2*w)+1.2*A,lf:0,th:(-.3*w+.1)*A}}
     const w=(uu-.4)/.6,e=w*w*(3-2*w);return{fx:7*A*(-1+2*e)+1.2*A*(1-w),lf:(3.2*A+4.6*A2)*Math.pow(Math.sin(Math.PI*Math.pow(w,.8)),1.1),th:(.75*Math.sin(Math.PI*Math.min(1,w*1.25))-.2)*A}};
   const gu=ph/(2*PI),lg=[gait(gu),gait(gu+.5)];
-  let cut=0,cutH=0;const run=A>0&&!up&&!(p.cd>=15&&!p.gk),bob=run?(.5-.5*Math.cos(4*PI*(gu-.2)))*2.2*A:(A===0&&!up&&!(p.cd>=15&&!p.gk)?(Math.sin(S.t*(tired?.22:.07)+p.i*1.7+p.tm)*.5+.5)*(tired?.9:.45):0);let lean=run?A*(2.1+.9*(1-Math.min(1,p.rmp||0))):(tired?.9:0);
+  let cut=0,cutH=0;const run=A>0&&!up&&!(p.cd>=15&&!p.gk),bob=run?(.5-.5*Math.cos(4*PI*(gu-.2)))*2.2*A:(A===0&&!up&&!(p.cd>=15&&!p.gk)?(Math.sin(S.t*(tired?.22:.07)+p.i*1.7+p.tm)*.5+.5)*(tired?.9:.45):0);let lean=run?A*(1.55+.7*(1-Math.min(1,p.rmp||0))):(tired?.9:0);
   let crouch=turnK*1.1+(gr?1.1:0)+(tired?.7:0),hdx=0,hdy=0,hsh=0;const sway=run?Math.sin(ph)*.4*A:0;
   if(brk&&run){lean=-1.7*brk;crouch+=.5*brk}
   if(drib){lean+=.35;hdx+=.5;hdy+=.7;crouch+=.3}
@@ -5407,7 +5413,7 @@ function drawP0(p){
      const ha=p.air&&p.air.k==='head'?S.t-p.air.t:99;if(ha<14&&(p.jz||0)>.5){const u=1-ha/14;hdx+=2*u;hdy+=.9*u;hsh=-.1*u}
      const cr=crouch*.8,sx0=sway*mir;
      sprite(ops.slice(0,cut),x,yy,mir);
-     const LS=view==='s'?-.1*lean:0,LX=LS*10*mir;
+     const LS=view==='s'?-.07*lean:0,LX=LS*10*mir;
      sprite(ops.slice(cut,cutH),x+sx0+LX,yy-bob+cr,mir,LS);
      sprite(ops.slice(cutH),x+(-sway*.5+hdx)*mir+LX,yy-bob*.45+cr+hdy,mir,LS+hsh);
    }else sprite(ops,x,yy,mir);}
@@ -5943,6 +5949,7 @@ const INSTR=[
  ['MANAGER CAREER (10.0)','Competitions > Manager Career: pick a club and play whole league seasons. You earn budget for each result (win 3, draw 1, plus 1 for scoring three). Spend 2 to train a player (his weakest skill goes up one, twice per season each) and 5 to sign a star in the transfer window (open at the start of the season and at mid-season); sell a player for 3. Between seasons the young improve and veterans decline or retire. The board sets a target position that tightens every year. Switch it off with Options > Manager Career.'],
  ['HALL OF FAME AND HISTORY (10.0)','Records and Extras > Hall of Fame keeps your personal bests: biggest win, fastest goal, longest unbeaten run, longest-range goal, most goals in a match, hat-tricks, tutorial stars, achievements and stickers. Match History keeps the last 40 matches with scorers and a written match story, also shown on the full-time screen. Options: Match Story and History, Hall of Fame Records.'],
  ['CLUB CREATOR AND FORMATIONS (10.0)','Team and Players > Club Creator: pick any club slot, name it, make a badge from up to three letters in four styles, roll random kit colours or a random squad with 1980s shirt numbers, then fine-tune in the editors. Tactics Board > Formation Library: save a formation into three slots, load it onto either team, mirror it left to right or copy team 1 to team 2.'],
+ ['NEW IN 10.61','LESS STOOP, KEEPER PROTECTION: the forward lean when running is reduced so players no longer look hunched. If a keeper has the ball under control in his area and an opponent keeps on pushing at him for more than 2 seconds, the referee gives a foul against the attacker (needs fouls on).'],
  ['NEW IN 10.60','MORE NATURAL RUNNING AND KEEPER PICK-UP: runners now lean clearly forward from the hips, with the head leading. When the ball is at the keeper\'s feet inside his area he bends down, reaches with both hands, scoops it up and rises with it to his chest.'],
  ['NEW IN 10.59','REFEREE SIGNALS FROM THE FRONT: when the referee faces or turns his back to the camera, his advantage, penalty and free kick arm signals now show too (they only appeared from the side before).'],
  ['NEW IN 10.58','FIXES: the ball in a throw-in now sits in the thrower\'s hands above his head instead of floating away. The referee\'s decision signals (advantage, penalty, free kick) use proper bent arms with sleeves and a natural raise and lower. The semicircle on each penalty area now meets the box line at both ends in the isometric view.'],
@@ -11456,7 +11463,7 @@ function buildMenu(m){
   case'about':
     sp.title='ABOUT KICKOFF 6128';sp.w=330;
     sp.lines=['AN ORIGINAL FIVE-A-SIDE FOOTBALL GAME','A TRIBUTE TO MATCH DAY II','AND THE 8-BIT CLASSICS OF THE AMSTRAD CPC','',
-      'VERSION 10.60','ONE FILE. NO ASSETS. PURE CANVAS.','','CREATED BY M. SOFOPOULOS','MSOFOPOULOS@GMAIL.COM','BUILT WITH CLAUDE','',
+      'VERSION 10.61','ONE FILE. NO ASSETS. PURE CANVAS.','','CREATED BY M. SOFOPOULOS','MSOFOPOULOS@GMAIL.COM','BUILT WITH CLAUDE','',
       'CLUB NAMES ARE USED FOR FUN ONLY','AND ARE NOT AFFILIATED OR OFFICIAL'].concat(ERRL?[''].concat(wrapTxt('LAST ERROR: '+ERRL,46)):[]);
     I.push({k:'act',label:'THE 10.0 STORY',fn:()=>goMenu('ten')});
     I.push({k:'act',label:'BACK',fn:back});
@@ -11936,7 +11943,7 @@ let instEv=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e});
 addEventListener('appinstalled',()=>{instEv=null});
 try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{})})}catch(e){}
-const APPV='10.60';
+const APPV='10.61';
 const UPD={nw:'',st:'',ck:0};
 function updNewer(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<4;i++){const p=x[i]||0,q=y[i]||0;if(p!==q)return p>q}return false}
 async function updCheck(manual){
