@@ -4995,7 +4995,7 @@ function drawLines(){
     path(pp([[bx,CY-PBH],[bx+d*PBD,CY-PBH],[bx+d*PBD,CY+PBH],[bx,CY+PBH]]),L,1.6);
     path(pp([[bx,CY-GH-(GF-1)*16],[bx+d*SBD,CY-GH-(GF-1)*16],[bx+d*SBD,CY+GH+(GF-1)*16],[bx,CY+GH+(GF-1)*16]]),L,1.6);
     q=P(bx+d*PSD,CY);g.fillStyle=L;g.fillRect(q[0]-1,q[1]-1,3,3);
-    for(let a=-1.18;a<=1.19;a+=.1)arc.push([bx+d*PSD+d*Math.cos(a)*PAR,CY+Math.sin(a)*PAR]);
+    {const am=Math.acos(Math.min(1,(PBD-PSD)/PAR));for(let n=0;n<=14;n++){const a=-am+2*am*n/14;arc.push([bx+d*PSD+d*Math.cos(a)*PAR,CY+Math.sin(a)*PAR])}}
     path(pp(arc),L,1.6);
   }
   g.restore();
@@ -5238,7 +5238,7 @@ function drawP0(p){
   if(TDV()){drawPTop(p);return}
   const q=P(p.x,p.y),x=q[0],y=q[1],k=kitOf(p);
   if(p.dive){drawDive(p,x,y,k);return}
-  const spd=Math.hypot(p.vx,p.vy),A0=spd>.22?Math.min(1,spd/.85):0,ph=p.an*.34;
+  const spd=Math.hypot(p.vx,p.vy),A0=spd>.22?Math.min(1,spd/.85):0,ph=p.an*.4;
   p.aS=p.aS==null?A0:p.aS+(A0-p.aS)*(A0>p.aS?.3:.16);const A=p.aS<.03?0:p.aS;
   const sx=p.fx*KX-p.fy*SHR,sy=p.fy*KY;
   const rr=Math.abs(sy)/(Math.abs(sx)+1e-4),tyw=1/(1+.7*rr*rr);p.yw=p.yw==null?tyw:p.yw+(tyw-p.yw)*.3;const yw=p.yw,away=sy<0;
@@ -5270,11 +5270,12 @@ function drawP0(p){
   const cv=((p.num|0)+(p.i|0))%3;
   const sad=!!(S.pause>0&&S.msg==='GOAL!'&&p.tm<2&&p.tm!==S.scorer&&!p.ref&&!p.dive);
   const wh=!!(p.ref&&S.whT!=null&&S.t-S.whT<26);
+  const rs=(p.ref&&O.rsg&&S.rsig&&!S.replay&&!TDV())?S.rsig:null,rsu=rs?Math.max(0,Math.min(1,rs.t/10,(85-rs.t)/12)):0;
   const holdB=!!(p.gk&&p.hold>0&&!p.dive&&!cel);
-  const gait=uu=>{uu=((uu%1)+1)%1;if(uu<.55){const w=uu/.55;return{fx:6.3*A*(1-2*w),lf:0,th:(-.28*(1-Math.min(1,w*4))+.32*Math.max(0,(w-.75)*4))*A}}
-    const w=(uu-.55)/.45,e=w*w*(3-2*w);return{fx:6.3*A*(-1+2*e),lf:4.4*A*Math.sin(Math.PI*w),th:(.45*(1-w*1.6))*A}};
+  const gait=uu=>{uu=((uu%1)+1)%1;const A2=A*A;if(uu<.4){const w=uu/.4;return{fx:7*A*(1-2*w)+1.2*A,lf:0,th:(-.3*w+.1)*A}}
+    const w=(uu-.4)/.6,e=w*w*(3-2*w);return{fx:7*A*(-1+2*e)+1.2*A*(1-w),lf:(3.2*A+4.6*A2)*Math.pow(Math.sin(Math.PI*Math.pow(w,.8)),1.1),th:(.75*Math.sin(Math.PI*Math.min(1,w*1.25))-.2)*A}};
   const gu=ph/(2*PI),lg=[gait(gu),gait(gu+.5)];
-  let cut=0,cutH=0;const run=A>0&&!up&&!(p.cd>=15&&!p.gk),bob=run?Math.abs(Math.cos(ph))*1.15*A:(A===0&&!up&&!(p.cd>=15&&!p.gk)?(Math.sin(S.t*(tired?.22:.07)+p.i*1.7+p.tm)*.5+.5)*(tired?.9:.45):0);let lean=run?A*(1+.8*(1-Math.min(1,p.rmp||0))):(tired?.9:0);
+  let cut=0,cutH=0;const run=A>0&&!up&&!(p.cd>=15&&!p.gk),bob=run?(.5-.5*Math.cos(4*PI*(gu-.2)))*2.2*A:(A===0&&!up&&!(p.cd>=15&&!p.gk)?(Math.sin(S.t*(tired?.22:.07)+p.i*1.7+p.tm)*.5+.5)*(tired?.9:.45):0);let lean=run?A*(1+.8*(1-Math.min(1,p.rmp||0))):(tired?.9:0);
   let crouch=turnK*1.1+(gr?1.1:0)+(tired?.7:0),hdx=0,hdy=0,hsh=0;const sway=run?Math.sin(ph)*.4*A:0;
   if(brk&&run){lean=-1.7*brk;crouch+=.5*brk}
   if(drib){lean+=.35;hdx+=.5;hdy+=.7;crouch+=.3}
@@ -5308,7 +5309,7 @@ function drawP0(p){
     E(-6.8,-6.3,2.5,2.7,k.skin);E(-7.1,-7.2,2.7,2.3,k.hair,true,PI,2*PI);E(-5.2,-6.1,.4,.5,'#101010',true);
   }else if(view==='s'){
     const leg=i=>{
-      const l=lg[i],hy=-10.5+(run?1:0)+crouch*.8,lat=(i?-1:1)*w0*1.1;let fx2=l.fx*(.55+.45*yw),fy2=-l.lf-1.2,dx=fx2,dy=fy2-hy,d=Math.hypot(dx,dy);const LM=10.4;
+      const l=lg[i],hy=-10.5+(run?1.4:0)+crouch*.8,lat=(i?-1:1)*w0*1.1;let fx2=l.fx*(.55+.45*yw),fy2=-l.lf-1.2,dx=fx2,dy=fy2-hy,d=Math.hypot(dx,dy);const LM=10.4;
       if(d>LM){dx*=LM/d;dy*=LM/d;d=LM;fx2=dx;fy2=hy+dy}
       const hh=Math.sqrt(Math.max(0,26-d*d/4))*(.4+.6*Math.min(1,A+(l.lf>1?1:0))),kx=dx/2+dy/d*hh,ky=hy+dy/2-dx/d*hh;
       L(lat,hy,kx+lat,ky,2.7,k.skin);L(kx+lat,ky,fx2+lat,fy2,2.3,k.sock);E(kx+lat,ky,1.3,1.3,k.skin,true);
@@ -5321,13 +5322,18 @@ function drawP0(p){
       if(tired)ov=[sh[0]+(far?-1.6:2.6),-11.2,sh[0]+(far?-3.2:4.2),-14];
       else if(holdB)ov=[sh[0]+(far?1.4:3),-14.2,sh[0]+(far?-.2:1.6),-12.6];
       else if(sad)ov=[sh[0]+(far?.4:1.6),-24.2,sh[0]+(far?-.6:2.6),-20.4];
+      if(rs&&rsu>0&&view==='s'&&(!far||rs.k===0)){const sn=rs.d*mir,e=rsu;let tg;
+        if(rs.k===2)tg=[sh[0]+sn*7.6,-17.2,sh[0]+sn*3.8,-16.8];
+        else if(rs.k===1)tg=[sh[0]+sn*5.4,-9.2,sh[0]+sn*2.7,-12.9];
+        else tg=[sh[0]+sn*6.2+(far?sn*.8:0),-14.6+Math.sin(rs.t*.3+(far?1.6:0))*1.3,sh[0]+sn*3,-13.6];
+        const r0=[sh[0]+.6,-10.8,sh[0]+.4,-13.6];ov=[0,1,2,3].map(j=>r0[j]+(tg[j]-r0[j])*e)}
       else if(wh&&!far)ov=[sh[0]+2.8,-20.2,sh[0]+3.8,-17.2];
       else if(held){const th=HU.find(h=>h.ctrl===p),c=th?Math.min(1,(th.tc||0)/42):0;ov=[sh[0]-.3-2.4*c,-24.6+2.4*c,sh[0]+.2-1.2*c,-20.6+1.2*c]}
       else if(gr)ov=[sh[0]+(far?2.6:4.4),-11.6,sh[0]+(far?.4:2.2),-13.4];
       else if(cel&&!held){if(cv===1)ov=[sh[0]+(far?-6.4:6.4),-17.2,sh[0]+(far?-3.2:3.2),-16.8];else if(cv===2){ov=far?[sh[0]-.6,-10.4,sh[0]-.4,-13.4]:[sh[0]+2.4,-24,sh[0]+3.2,-19.6]}}
       if(ov){const c0=far?k.shade:k.shirt;L(sh[0],sh[1],ov[2],ov[3],2,c0);L(ov[2],ov[3],ov[0],ov[1],1.8,c0);L(ov[2]+(ov[0]-ov[2])*.5,ov[3]+(ov[1]-ov[3])*.5,ov[0],ov[1],1.8,k.skin,true);E(ov[0],ov[1],1.05,1.05,k.hand);return}
       let hd=up?[sh[0]+hxo,cel?-24.3:-25.4]:[sh[0]+hxo,sh[1]+Math.sqrt(Math.max(1,40-hxo*hxo))-1.2*A];
-      if(!up&&A>0){const fw=Math.max(0,hxo/5.5);hd=[sh[0]+hxo*1.05+fw*1.6*A,hd[1]-fw*2.2*A];const ex=sh[0]+hxo*.35-.6*A,ey=sh[1]+4.3;
+      if(!up&&A>0){const fw=Math.max(0,hxo/5.5);hd=[sh[0]+hxo*1.05+fw*2.2*A,hd[1]-fw*3.4*A];const ex=sh[0]+hxo*.2-1.4*A,ey=sh[1]+4;
         L(sh[0],sh[1],ex,ey,2,far?k.shade:k.shirt);L(ex,ey,hd[0],hd[1],1.8,far?k.shade:k.shirt);L(ex+(hd[0]-ex)*.5,ey+(hd[1]-ey)*.5,hd[0],hd[1],1.8,k.skin,true)}
       else{L(sh[0],sh[1],hd[0],hd[1],1.9,far?k.shade:k.shirt);
       L(sh[0]+(hd[0]-sh[0])*.78,sh[1]+(hd[1]-sh[1])*.78,hd[0],hd[1],1.9,k.trim,true)}
@@ -5349,9 +5355,9 @@ function drawP0(p){
     if(back3){E(.3,-21.9,2.9,2.95,k.hair,true)}else{E(-.1,-21.3,.7,.9,DRK,true);R(.4,-19.3,2.6,.5,DRK,true);E(.6+1.3*yw,-21.8,.45,.55,'#101010',true);E(.6+2.5*yw,-21.2,.55,.5,k.skin,true);R(.6+1.6*yw,-19.9,.9,.3,'#a0524a',true)}
   }else{
     const back=view==='b';
-    const ovf=sg=>tired?[sg*3.9,-11.2]:holdB?[sg*1.5,-13.6]:sad?[sg*2.4,-24.2]:(wh&&sg>0)?[sg*1.1,-20.4]:held?[sg*3,-25.2+(((HU.find(h=>h.ctrl===p)||{}).tc||0)/42)*2.4]:gr?[sg*5.6,-12.6]:(cel&&!held)?(cv===1?[sg*7.6,-16.8]:cv===2?(sg>0?[sg*4.7,-24.3]:[sg*3.4,-9.8]):null):null;
+    const ovf=sg=>(rs&&rsu>0&&(sg>0||rs.k===0))?(()=>{const t=rs.k===2?[sg*7.2,-17.6]:rs.k===1?[sg*5.2,-9.6]:[sg*6.4,-14.6+Math.sin(rs.t*.3)*1.2],r0=[sg*4.3,-10.6];return[r0[0]+(t[0]-r0[0])*rsu,r0[1]+(t[1]-r0[1])*rsu]})():tired?[sg*3.9,-11.2]:holdB?[sg*1.5,-13.6]:sad?[sg*2.4,-24.2]:(wh&&sg>0)?[sg*1.1,-20.4]:held?[sg*3,-25.2+(((HU.find(h=>h.ctrl===p)||{}).tc||0)/42)*2.4]:gr?[sg*5.6,-12.6]:(cel&&!held)?(cv===1?[sg*7.6,-16.8]:cv===2?(sg>0?[sg*4.7,-24.3]:[sg*3.4,-9.8]):null):null;
     const leg=(sg,i)=>{
-      const l=lg[i],fy=-l.lf*.8-1.2-Math.max(0,-l.fx*(back?-1:1))*.5,lx=sg*(1.45+(gr?.8:0));
+      const l=lg[i],fy=-l.lf*.9-1.2-Math.max(0,-l.fx*(back?-1:1))*.5,lx=sg*(1.45+(gr?.8:0));
       const hy=-10.5+(run?.8:0)+crouch*.8,ky=hy+(fy-hy)*.5;
       L(lx,hy,lx+sg*.3,ky,2.7,k.skin);L(lx+sg*.3,ky,lx+sg*.15,fy,2.5,k.sock);
       R(lx-1.25,-8.5,2.5,.7,k.trim,true);
@@ -5396,7 +5402,7 @@ function drawP0(p){
      const ha=p.air&&p.air.k==='head'?S.t-p.air.t:99;if(ha<14&&(p.jz||0)>.5){const u=1-ha/14;hdx+=2*u;hdy+=.9*u;hsh=-.1*u}
      const cr=crouch*.8,sx0=sway*mir;
      sprite(ops.slice(0,cut),x,yy,mir);
-     sprite(ops.slice(cut,cutH),x+sx0,yy-bob+cr,mir,view==='s'?-.045*lean:0);
+     sprite(ops.slice(cut,cutH),x+sx0,yy-bob+cr,mir,view==='s'?-.06*lean:0);
      sprite(ops.slice(cutH),x+(-sway*.5+hdx)*mir,yy-bob*.45+cr+hdy,mir,(view==='s'?-.045*lean*.35:0)+hsh);
    }else sprite(ops,x,yy,mir);}
 }
@@ -5519,7 +5525,7 @@ function drawBall(){
   const hi=Math.min(ball.z,28)/28,bk=.75*Math.max(.9,PSC()/.7)*(TDV()?1.2*tdRel():1);
   const fga=ballFogA();g.globalAlpha=fga;
   g.fillStyle='rgba(0,0,0,'+(.42-hi*.22)+')';g.beginPath();g.ellipse(x,y-.4,(3.4-hi*.8)*bk,1.2*bk,0,0,6.2832);g.fill();
-  const cy=TDV()?y-z*.6*WS:y-3.4*bk-z*WS,a=(ball.x+ball.y)*.12+(ball.sp||0)*S.t*3.2;
+  const tk=S.sp&&S.sp.kind==='THROW'&&S.sp.taker,hk=!!(tk&&!tk.dive&&Math.abs(tk.x-ball.x)<2.5&&Math.abs(tk.y-ball.y)<2.5&&ball.z>=20),cy=hk?(TDV()?y-7*tdRel():y-27.4*PSC()):TDV()?y-z*.6*WS:y-3.4*bk-z*WS,a=(ball.x+ball.y)*.12+(ball.sp||0)*S.t*3.2;
   const bc=ballCol();
   g.save();g.translate(x,cy);{const sqf=(O.bph&&ball.sq>0)?ball.sq/6:0;g.scale(bk*(1+.22*sqf),bk*(1-.22*sqf))}
   g.beginPath();g.arc(0,0,3.3,0,6.2832);g.fillStyle=bc[0];g.fill();
@@ -5931,6 +5937,9 @@ const INSTR=[
  ['MANAGER CAREER (10.0)','Competitions > Manager Career: pick a club and play whole league seasons. You earn budget for each result (win 3, draw 1, plus 1 for scoring three). Spend 2 to train a player (his weakest skill goes up one, twice per season each) and 5 to sign a star in the transfer window (open at the start of the season and at mid-season); sell a player for 3. Between seasons the young improve and veterans decline or retire. The board sets a target position that tightens every year. Switch it off with Options > Manager Career.'],
  ['HALL OF FAME AND HISTORY (10.0)','Records and Extras > Hall of Fame keeps your personal bests: biggest win, fastest goal, longest unbeaten run, longest-range goal, most goals in a match, hat-tricks, tutorial stars, achievements and stickers. Match History keeps the last 40 matches with scorers and a written match story, also shown on the full-time screen. Options: Match Story and History, Hall of Fame Records.'],
  ['CLUB CREATOR AND FORMATIONS (10.0)','Team and Players > Club Creator: pick any club slot, name it, make a badge from up to three letters in four styles, roll random kit colours or a random squad with 1980s shirt numbers, then fine-tune in the editors. Tactics Board > Formation Library: save a formation into three slots, load it onto either team, mirror it left to right or copy team 1 to team 2.'],
+ ['NEW IN 10.59','REFEREE SIGNALS FROM THE FRONT: when the referee faces or turns his back to the camera, his advantage, penalty and free kick arm signals now show too (they only appeared from the side before).'],
+ ['NEW IN 10.58','FIXES: the ball in a throw-in now sits in the thrower\'s hands above his head instead of floating away. The referee\'s decision signals (advantage, penalty, free kick) use proper bent arms with sleeves and a natural raise and lower. The semicircle on each penalty area now meets the box line at both ends in the isometric view.'],
+ ['NEW IN 10.57','RUNNING FIXED: no more race-walking. Real running gait with a short ground contact, a flight phase between strides, higher knees, longer stride, a bouncing body and bent arms pumping.'],
  ['NEW IN 10.56','MORE ANIMATION: slide tackles and hard stops kick up dust and grass. Goalkeeper dives reach further with a landing puff, fouled players tumble, and everyone sits up before getting to their feet. A keeper who holds the ball clutches it to his chest. The referee raises a hand to his mouth on the whistle. Throw-in takers wind the ball back as you charge. Beaten players put their hands on their heads after a goal. The free-kick wall jumps when the ball is struck. Tired players drip sweat.'],
  ['NEW IN 10.55','ANIMATION OVERHAUL: diagonal runs now use a three-quarter body (wider shoulders, legs split, face turned or back of the head). Kicks have a backswing while you charge a shot and a proper follow-through. The player with the ball reaches with the leading foot and looks down at it. Players lean into turns, crouch and skid when braking. The head stays steadier than the body, shoulders sway against the hips and the shirt flutters when sprinting. Headers snap forward. Keepers crouch with wide legs and hands out when the ball comes. Goal celebrations vary (arms up, aeroplane, fist pump). Tired players put their hands on their hips and breathe hard. The top-down view has the new run cycle.'],
  ['NEW IN 10.54','SCREEN STAYS ON: the game now keeps the screen awake all the time (it asks for a wake lock when it starts, on any touch or key, when you return to the tab, and re-asks every few seconds if the system took it away). Browsers without that feature get a tiny hidden video that has the same effect.'],
@@ -8199,6 +8208,7 @@ function atTick(){
 function drawRefSig(){
   const r=S.rsig;if(!O.rsg||!r)return;
   if(S.replay||++r.t>85){S.rsig=null;return}
+  if(!TDV())return;
   const q=P(REF.x,REF.y,0),q2=P(REF.x+r.d*8,REF.y,0);let ux=q2[0]-q[0],uy=q2[1]-q[1];const L=Math.hypot(ux,uy)||1;ux/=L;uy/=L;
   const s=TDV()?q:P(REF.x,REF.y,16*PSC());
   g.save();g.strokeStyle='#e8b088';g.lineCap='round';g.lineWidth=1.5;
@@ -11439,7 +11449,7 @@ function buildMenu(m){
   case'about':
     sp.title='ABOUT KICKOFF 6128';sp.w=330;
     sp.lines=['AN ORIGINAL FIVE-A-SIDE FOOTBALL GAME','A TRIBUTE TO MATCH DAY II','AND THE 8-BIT CLASSICS OF THE AMSTRAD CPC','',
-      'VERSION 10.56','ONE FILE. NO ASSETS. PURE CANVAS.','','CREATED BY M. SOFOPOULOS','MSOFOPOULOS@GMAIL.COM','BUILT WITH CLAUDE','',
+      'VERSION 10.59','ONE FILE. NO ASSETS. PURE CANVAS.','','CREATED BY M. SOFOPOULOS','MSOFOPOULOS@GMAIL.COM','BUILT WITH CLAUDE','',
       'CLUB NAMES ARE USED FOR FUN ONLY','AND ARE NOT AFFILIATED OR OFFICIAL'].concat(ERRL?[''].concat(wrapTxt('LAST ERROR: '+ERRL,46)):[]);
     I.push({k:'act',label:'THE 10.0 STORY',fn:()=>goMenu('ten')});
     I.push({k:'act',label:'BACK',fn:back});
@@ -11919,7 +11929,7 @@ let instEv=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e});
 addEventListener('appinstalled',()=>{instEv=null});
 try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{})})}catch(e){}
-const APPV='10.56';
+const APPV='10.59';
 const UPD={nw:'',st:'',ck:0};
 function updNewer(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<4;i++){const p=x[i]||0,q=y[i]||0;if(p!==q)return p>q}return false}
 async function updCheck(manual){

@@ -34,6 +34,20 @@ Kickoff 6128 is an original tribute to *Match Day II* on the Amstrad CPC. It use
 
 ## Release notes
 
+### 10.59
+
+- Referee arm signals now also show when he faces towards or away from the camera.
+
+### 10.58
+
+- Throw-ins: the ball is held in the thrower's hands overhead instead of hovering.
+- Referee signals redrawn with natural bent arms that raise and lower.
+- Penalty-area semicircle now connects to the box line at both ends.
+
+### 10.57
+
+- Running animation reworked so players run instead of race-walk: short ground contact, a flight phase between strides, higher knee lift, longer stride, bouncing body and bent pumping arms.
+
 ### 10.56
 - Animation pack 2: dust/grass particles, richer GK dive/landing/get-up, tumbling fouled players, keeper holds ball, referee whistle pose, throw-in wind-up, conceding-side reaction, wall jump, sweat.
 
