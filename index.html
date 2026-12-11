@@ -456,6 +456,7 @@ function beep(f,d,type,v,ch){
 
 function cheer(goal){
   if(S.demo)return;
+  if(goal&&!S.tr)setTimeout(()=>standsBeat(pick(['ole','ultra','rock']),3,1.15),2600);
   const vol=L_VOL[O.sound]*CHV('vc');
   if(!vol)return;
   try{
@@ -519,6 +520,12 @@ function ambTick(){
       const cr2=S.cr||0,mul=on?vol*(S.derby?1.5:1)*(anQ()?.12:1)*(rpn?.6:1)*(1+.1*Math.sin(S.t/90)):0;
       AMB.rl[0].gain.setTargetAtTime(rec?mul*(1.5-.9*cr2):0,ac.currentTime,.5);
       AMB.rl[1].gain.setTargetAtTime(rec?mul*(.3+2.1*cr2):0,ac.currentTime,.5);
+    }
+    if(on&&!rpn&&smpOn()&&!anQ()){
+      const nw=Date.now();
+      if(nw>(S.ambAt||0)){S.ambAt=nw+9000+Math.random()*8000;const pl=Object.keys(SMP).filter(k=>SMP[k]&&/^(ch|sw)/.test(k));
+        if(pl.length&&Math.random()<.35+.6*(S.cr||0)){const k=pick(pl),b=SMP[k],d=Math.min(b.duration-.5,8+Math.random()*4);smpPlay(k,{d,off:Math.random()*Math.max(0,b.duration-d-.2),rate:.96+.08*Math.random(),g:vol*(.25+.8*(S.cr||0))*(S.derby?1.4:1),fi:2.4,fo:3,hp:90,pan:(Math.random()-.5)*.8,rev:.35})}}
+      if(nw>(S.beatAt||0)){S.beatAt=nw+45000+Math.random()*50000;if((S.cr||0)>.3&&!S.sp&&!S.pause&&Math.random()<.7)standsBeat(pick(['stomp','ole','rock','ultra']),2+(Math.random()<.4?1:0),.9)}
     }
     AMB.gn.gain.setTargetAtTime(rec?0:Math.max(0,tg),ac.currentTime,.3);
     AMB.f.frequency.setTargetAtTime(rpn?330:600+500*(S.cr||0),ac.currentTime,.3);
@@ -625,6 +632,57 @@ function rhythmClap(bars,pat){
       for(let k=0;k<26;k++)clap1(bt+(Math.random()-.3)*.05,.011*vol*(.4+Math.random()*.6)*(k<3?1.6:1));
     }
   }catch(e){}
+}
+
+/* ---------- the stands band: drums, stomps and hand claps locked to one tempo, with slices of the real crowd samples punching in on the beat ---------- */
+let KICKN=null;
+function bdKick(t,v){
+  const o=ac.createOscillator(),g2=ac.createGain();o.type='sine';o.frequency.setValueAtTime(125,t);o.frequency.exponentialRampToValueAtTime(42,t+.2);
+  g2.gain.setValueAtTime(0,t);g2.gain.linearRampToValueAtTime(v,t+.005);g2.gain.exponentialRampToValueAtTime(.0001,t+.3);
+  o.connect(g2);g2.connect(ac.destination);try{g2.connect(stadRev(ac,ac.destination))}catch(e){}o.start(t);o.stop(t+.32);
+}
+function bdNoise(t,v,fr,q,dec,rate){
+  if(!KICKN){const n=ac.sampleRate*.4|0;KICKN=ac.createBuffer(1,n,ac.sampleRate);const d=KICKN.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1}
+  const s2=ac.createBufferSource(),f=ac.createBiquadFilter(),g2=ac.createGain();s2.buffer=KICKN;s2.playbackRate.value=rate||1;f.type='bandpass';f.frequency.value=fr;f.Q.value=q;
+  g2.gain.setValueAtTime(0,t);g2.gain.linearRampToValueAtTime(v,t+.004);g2.gain.exponentialRampToValueAtTime(.0001,t+dec);
+  s2.connect(f);f.connect(g2);g2.connect(ac.destination);try{g2.connect(stadRev(ac,ac.destination))}catch(e){}s2.start(t);s2.stop(t+dec+.05);
+}
+function bdTom(t,v,fr){
+  const o=ac.createOscillator(),g2=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(fr*1.5,t);o.frequency.exponentialRampToValueAtTime(fr,t+.12);
+  g2.gain.setValueAtTime(0,t);g2.gain.linearRampToValueAtTime(v,t+.004);g2.gain.exponentialRampToValueAtTime(.0001,t+.28);
+  o.connect(g2);g2.connect(ac.destination);try{g2.connect(stadRev(ac,ac.destination))}catch(e){}o.start(t);o.stop(t+.3);
+  bdNoise(t,v*.5,1600,.8,.1);
+}
+const BEATP={
+  rock:{st:8,k:[1,1,0,0,1,1,0,0],c:[0,0,1,0,0,0,1,0],t:[0,0,0,0,0,0,0,0],s:[1,0,0,0,1,0,0,0],bpm:[100,112]},
+  ole:{st:8,k:[1,0,0,0,1,0,0,0],c:[1,0,1,0,1,1,1,0],t:[0,0,0,0,0,0,1,1],s:[1,0,0,0,0,0,0,0],bpm:[112,124]},
+  ultra:{st:16,k:[1,0,0,1,0,0,1,0,1,0,0,1,0,0,1,0],c:[0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,1],t:[0,0,0,0,0,0,0,0,0,0,1,0,0,1,1,1],s:[1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0],bpm:[104,116]},
+  stomp:{st:8,k:[1,0,1,0,1,0,1,0],c:[0,0,0,0,1,0,0,0],t:[0,0,0,0,0,0,0,1],s:[1,0,1,0,1,0,1,0],bpm:[92,104]}
+};
+function standsBeat(kind,bars,lv){
+  const vol=L_VOL[O.sound]*CHV('vc');if(!vol||S.demo||S.tr||anQ())return false;
+  const now=Date.now();if(S.beatEnd&&now<S.beatEnd)return false;
+  try{
+    ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
+    const P=BEATP[kind]||BEATP.rock,bpm=P.bpm[0]+Math.random()*(P.bpm[1]-P.bpm[0]),sub=P.st===16?4:2,step=60/bpm/sub,nb=bars||2,t0=ac.currentTime+.08,cr=S.cr||0,L=(lv||1)*(.8+.5*cr)*(S.derby?1.25:1);
+    const total=nb*P.st*step;S.beatEnd=now+total*1000+600;
+    const pool=smpOn()?Object.keys(SMP).filter(k=>SMP[k]&&/^(ch|sw|ambHi|gl)/.test(k)):[];
+    /* a long, quiet bed of the real crowd under the groove */
+    if(pool.length){const k=pick(pool),b=SMP[k],d=Math.min(total+.8,b.duration-.4);smpPlay(k,{t:t0,d,off:Math.random()*Math.max(0,b.duration-d-.2),rate:.97+.06*Math.random(),g:vol*.9*L,fi:.5,fo:1,hp:100,pan:(Math.random()-.5)*.5,rev:.3})}
+    for(let b=0;b<nb;b++)for(let i=0;i<P.st;i++){
+      const T=t0+(b*P.st+i)*step,acc=i%P.st===0?1.25:i%sub===0?1:.8,j=(Math.random()-.5)*.012;
+      if(P.k[i])bdKick(T+j,.27*vol*L*acc);
+      if(P.s[i])bdNoise(T+j,.07*vol*L,260,.5,.09);/* board stomp / bass thump */
+      if(P.t[i])bdTom(T+j,.12*vol*L,150+Math.random()*50);
+      if(P.c[i]){for(let k=0;k<22;k++)clap1(T+(Math.random()-.3)*.055,.012*vol*L*(.4+Math.random()*.6)*(k<3?1.6:1))}
+      /* a short shout of the crowd on the accented beats */
+      if(pool.length&&P.k[i]&&(i%P.st===0||(i%sub===0&&Math.random()<.5))){
+        const k=pick(pool),bb=SMP[k],dur=Math.min(.25+Math.random()*.3,bb.duration-.3),off=Math.random()*Math.max(0,bb.duration-dur-.1);
+        smpPlay(k,{t:T,d:dur,off,rate:.95+.1*Math.random(),g:vol*1.25*L*acc,fi:.02,fo:Math.min(.2,dur*.6),hp:130,pan:(Math.random()-.5)*.6,rev:.3});
+      }
+    }
+    return true;
+  }catch(e){return false}
 }
 function thunder(){
   const vol=L_VOL[O.sound]*CHV('vf');
@@ -1070,10 +1128,11 @@ function markOff(p){
   if(!O.offs||S.tr||stOn())return;
   const tm=p.tm,dir=tm?-1:1;
   const defs=players.filter(q=>q.tm!==tm).map(q=>q.x*dir).sort((a,b)=>b-a);
-  const d2=defs.length>1?defs[1]:defs[0],lim=Math.max(d2,p.x*dir,CX*dir);
-  const set=new Set();
-  for(const q of players)if(q.tm===tm&&q!==p&&q.x*dir>lim+2)set.add(q);
-  if(set.size)S.off={tm,set,t:0,from:p};
+  /* second-last opponent (the keeper counts), the ball and the halfway line: whoever is nearer the goal line than all three is offside. Level is onside */
+  const d2=defs.length>1?defs[1]:defs[0],lim=Math.max(d2,ball.x*dir,p.x*dir,CX*dir);
+  const set=new Set(),pos=new Map();
+  for(const q of players)if(q.tm===tm&&q!==p&&q.x*dir>lim+.5){set.add(q);pos.set(q,[q.x,q.y])}
+  if(set.size)S.off={tm,set,t:0,from:p,line:lim*dir,pos};
 }
 function offLimit(tm){
   const dir=tm?-1:1,defs=players.filter(q=>q.tm!==tm).map(q=>q.x*dir).sort((a,b)=>b-a);
@@ -1123,7 +1182,8 @@ function stopSet(){
 }
 function rqMiss(k){return(k?RQ_FOU:RQ_OFF)[S.rq==null?1:S.rq]||0}
 function callOffside(q,ph){
-  if(q.x*(q.tm?-1:1)<=CX*(q.tm?-1:1)+2||S.sp){S.off=null;return}/* never offside in own half or from a restart */
+  if(S.sp){S.off=null;return}/* never offside from a restart */
+  const o0=S.off,pp=o0&&o0.pos&&o0.pos.get(q),lnx=o0&&o0.line!=null?o0.line:q.x;
   if(ph)ctv('OFFSIDE GIVEN WRONGLY - '+cn(q.tm),-.8);
   if(!ph&&!S.tr&&!S.pso&&!S.demo&&Math.random()<mfv(rqMiss(0),teamOf(q.tm),.12)){
     S.off=null;S.rmist={k:'OFFSIDE',tm:q.tm,t:S.t};ctv('OFFSIDE MISSED - '+cn(q.tm),-.8);S.msg='PLAY ON';S.msgT=50;
@@ -1132,8 +1192,8 @@ function callOffside(q,ph){
   if(S.st)S.st.offsides[teamOf(q.tm)]++;
   S.off=null;
   {const dd=q.tm^1;if(S.sprT&&S.sprT[dd]!=null&&S.t-S.sprT[dd]<220&&!S.sprF[dd]&&!S.demo&&!S.tr)setTimeout(()=>say(pick(['THE TRAP WORKS - CAUGHT OFFSIDE!','CAUGHT IN THE OFFSIDE TRAP!','THE DEFENCE STEPPED UP AND HE WAS CAUGHT'])),400)}
-  startSet('FREE',q.tm^1,clamp(q.x,X0+6,X1-6),clamp(q.y,Y0+4,Y1-4));
-  S.offv={x:clamp(q.x,X0+2,X1-2),until:S.t+150};S.msg='OFFSIDE';S.msgT=70;S.pause=130;whistle();sr.textContent='Offside';say('FLAG UP - OFFSIDE');
+  startSet('FREE',q.tm^1,clamp(pp?pp[0]:q.x,X0+6,X1-6),clamp(pp?pp[1]:q.y,Y0+4,Y1-4));
+  S.offv={x:clamp(lnx,X0+2,X1-2),until:S.t+150};S.msg='OFFSIDE';S.msgT=70;S.pause=130;whistle();sr.textContent='Offside';say('FLAG UP - OFFSIDE');
 }
 function fallStep(){
   for(const p of players){
@@ -2366,6 +2426,25 @@ function gkUpMove(p){
   if(d>2){p.vx+=(dx/d*.8-p.vx)*.2;p.vy+=(dy/d*.8-p.vy)*.2;p.fx=dx/d;p.fy=dy/d}else{p.vx*=.6;p.vy*=.6}
   return true;
 }
+/* attackers at a free kick wait on the offside line (never beyond it) and look for a spot where no defender stands, ready for a pass or a header */
+function fkFree(p,sp,t,dA,spec){
+  const defs=players.filter(q=>q.tm!==p.tm);
+  const ds=defs.map(q=>q.x*dA).sort((a,b)=>b-a),d2=ds.length>1?ds[1]:ds[0];
+  const line=Math.max(CX*dA+4,d2-1.8),ball0=sp.x*dA;
+  if(spec)return[Math.min(t[0]*dA,Math.max(line,ball0))*dA,t[1]];
+  if(p.spT&&p.spT.sp===sp&&S.t<p.spT.until)return[Math.min(p.spT.t[0]*dA,line)*dA,p.spT.t[1]];
+  const mates=players.filter(q=>q.tm===p.tm&&q!==p&&!q.gk&&q!==sp.taker&&q.spT&&q.spT.sp===sp).map(q=>q.spT.t);
+  let best=null,bs=-1e9;
+  const bx=Math.min(t[0]*dA,line);
+  for(const dx of[0,-4,-9,-14]){const cxd=Math.min(bx+dx,line-(dx?0:0)),cx=cxd*dA;
+    for(let dy=-30;dy<=30;dy+=6){const cy=clamp(t[1]+dy,Y0+6,Y1-6);
+      let md=1e9;for(const q of defs){const d=Math.hypot(q.x-cx,q.y-cy);if(d<md)md=d}
+      let mm=1e9;for(const m of mates){const d=Math.hypot(m[0]-cx,m[1]-cy);if(d<mm)mm=d}
+      const sc=Math.min(md,26)*1.6+Math.min(mm,18)*1.2-Math.abs(dy)*.25-Math.abs(dx)*.55+(Math.abs(sp.y-cy)<5?-4:0)-(cxd<ball0-2?6:0);
+      if(sc>bs){bs=sc;best=[cx,cy]}}}
+  p.spT={sp,t:best||[Math.min(t[0]*dA,line)*dA,t[1]],until:S.t+30};
+  return p.spT.t;
+}
 function spTarget(p){
   const sp=S.sp;
   if(!sp||p===sp.taker||p.gk||sp.kind==='KICKOFF')return null;
@@ -2390,6 +2469,7 @@ function spTarget(p){
       else if(rt===1&&p.i===3)t=[sp.x+dA*10,sp.y+(sp.y<CY?16:-16)];
       else if(rt===2)t=[gl-dA*(20+p.i*5),CY+k*12];
       else t=[sp.x+dA*(26+p.i*9),CY+k*22];
+      t=fkFree(p,sp,t,dA,(rt===1&&p.i===3)||(rt===0&&p.i===(sp.taker.i===2?3:2)));
     }else t=[sp.x+dA*28,sp.y+k*7];
   }
   else{const iy=sp.y<CY?1:-1;t=att?[sp.x+k*18,sp.y+iy*(24+(p.i%2)*14)]:[sp.x+k*18+5,sp.y+iy*(18+(p.i%2)*14)]}
@@ -4236,7 +4316,7 @@ function chantFx(rep){
     else if((O.chs|0)===5)terraceRender(ac,ac.destination,ac.currentTime+.05,tp,vol,S.cr||0);
     else chantRender(ac,ac.destination,ac.currentTime+.05,(O.duel&&S.derby?chantSeq(c,tp).map(e=>Object.assign({},e,{pn:-.75})):chantSeq(c,tp)),vol,S.cr||0);
   }catch(e){}
-  if((O.chs|0)!==5)setTimeout(()=>rhythmClap(tp===1||tp===5?3:2),[2150,1500,1450,1500,3300,3700][tp]);
+  if((O.chs|0)!==5)setTimeout(()=>{if(!standsBeat(pick(['ole','rock','ultra','stomp']),tp===1||tp===5?3:2,1))rhythmClap(tp===1||tp===5?3:2)},[2150,1500,1450,1500,3300,3700][tp]);
   if(O.duel&&S.derby&&M&&M.teams&&!S.demo&&!S.tr&&!S.pso&&!S.duelB){
     const aw=M.teams.find(t=>t!==S.hm);
     if(aw!==undefined&&CHANT[aw]){
@@ -5346,7 +5426,7 @@ function drawP0(p){
       else if(cel&&!held){if(cv===1)ov=[sh[0]+(far?-6.4:6.4),-17.2,sh[0]+(far?-3.2:3.2),-16.8];else if(cv===2){ov=far?[sh[0]-.6,-10.4,sh[0]-.4,-13.4]:[sh[0]+2.4,-24,sh[0]+3.2,-19.6]}}
       if(ov){const c0=far?k.shade:k.shirt;L(sh[0],sh[1],ov[2],ov[3],2,c0);L(ov[2],ov[3],ov[0],ov[1],1.8,c0);L(ov[2]+(ov[0]-ov[2])*.5,ov[3]+(ov[1]-ov[3])*.5,ov[0],ov[1],1.8,k.skin,true);E(ov[0],ov[1],1.05,1.05,k.hand);return}
       let hd=up?[sh[0]+hxo,cel?-24.3:-25.4]:[sh[0]+hxo,sh[1]+Math.sqrt(Math.max(1,40-hxo*hxo))-1.2*A];
-      if(!up&&A>0){const fw=Math.max(0,hxo/5.5);hd=[sh[0]+hxo*1.05+fw*2.2*A,hd[1]-fw*3.4*A];
+      if(!up&&A>0){const fw=Math.max(0,hxo/5.5);hd=[sh[0]+hxo*1.05+fw*1.2*A,hd[1]-fw*.3*A+1.9*A];
         /* two-bone arm: upper arm and forearm keep their length, so the hand never stretches */
         const UL=4.3,FL=4.1;let ddx=hd[0]-sh[0],ddy=hd[1]-sh[1],dd=Math.hypot(ddx,ddy)||1;const dc=Math.max(1.2,Math.min(UL+FL-.15,dd));ddx/=dd;ddy/=dd;hd=[sh[0]+ddx*dc,sh[1]+ddy*dc];
         const aa=(UL*UL-FL*FL+dc*dc)/(2*dc),hh=Math.sqrt(Math.max(0,UL*UL-aa*aa)),mx=sh[0]+ddx*aa,my=sh[1]+ddy*aa,c1=[mx-ddy*hh,my+ddx*hh],c2=[mx+ddy*hh,my-ddx*hh];
@@ -5955,7 +6035,8 @@ const INSTR=[
  ['MANAGER CAREER (10.0)','Competitions > Manager Career: pick a club and play whole league seasons. You earn budget for each result (win 3, draw 1, plus 1 for scoring three). Spend 2 to train a player (his weakest skill goes up one, twice per season each) and 5 to sign a star in the transfer window (open at the start of the season and at mid-season); sell a player for 3. Between seasons the young improve and veterans decline or retire. The board sets a target position that tightens every year. Switch it off with Options > Manager Career.'],
  ['HALL OF FAME AND HISTORY (10.0)','Records and Extras > Hall of Fame keeps your personal bests: biggest win, fastest goal, longest unbeaten run, longest-range goal, most goals in a match, hat-tricks, tutorial stars, achievements and stickers. Match History keeps the last 40 matches with scorers and a written match story, also shown on the full-time screen. Options: Match Story and History, Hall of Fame Records.'],
  ['CLUB CREATOR AND FORMATIONS (10.0)','Team and Players > Club Creator: pick any club slot, name it, make a badge from up to three letters in four styles, roll random kit colours or a random squad with 1980s shirt numbers, then fine-tune in the editors. Tactics Board > Formation Library: save a formation into three slots, load it onto either team, mirror it left to right or copy team 1 to team 2.'],
- ['NEW IN 10.62','NEW CROWD SAMPLES: your Grok recordings are cut into 14 extra cheer and chant clips, and the goal cheer recording now plays whenever a team scores. FEET IN SYNC: the stride length is tied to the distance the player covers, so the planted foot no longer slides on the grass, and the back leg now extends further behind the body when running.'],
+ ['NEW IN 10.64','OFFSIDE FIXED: the yellow line now shows where the offside line really was when the ball was played (second-last defender, ball or halfway), the free kick is taken from where the offender stood at that moment, and the attacker\'s 2-unit tolerance is gone - level is onside. FREE KICKS: teammates no longer run beyond the defenders - they wait just behind the offside line and look for open space, ready for a pass or header. BALL BOYS are drawn behind or in front of players by depth, no longer always in front. STANDS BAND: drum grooves (bass drum, toms, board stomps) with rhythmic hand claps, mixed with slices of all your crowd samples, play after chants, after goals and now and then when the crowd is up; a rotating bed of real crowd clips runs under the match.'],
+ ['NEW IN 10.63','LOWER ARMS: running players no longer raise their hands too high; the hands now swing at chest height.'],
  ['NEW IN 10.62','NEW CROWD SAMPLES: your Grok recordings are cut into 14 extra cheer and chant clips, and the goal cheer recording now plays whenever a team scores. FEET IN SYNC: the stride length is tied to the distance the player covers, so the planted foot no longer slides on the grass, and the back leg now extends further behind the body when running. ARMS: running arms keep a fixed upper arm and forearm length, so the hands no longer stretch.'],
  ['NEW IN 10.61','LESS STOOP, KEEPER PROTECTION: the forward lean when running is reduced so players no longer look hunched. If a keeper has the ball under control in his area and an opponent keeps on pushing at him for more than 2 seconds, the referee gives a foul against the attacker (needs fouls on).'],
  ['NEW IN 10.60','MORE NATURAL RUNNING AND KEEPER PICK-UP: runners now lean clearly forward from the hips, with the head leading. When the ball is at the keeper\'s feet inside his area he bends down, reaches with both hands, scoops it up and rises with it to his chest.'],
@@ -6223,11 +6304,11 @@ function draw(){
   const list=players.filter(p=>!(p.hide&&(S.replay||S.warp)));if(S.replay&&S.offP)for(const p of S.offP)if(!p.hide)list.push(p);list.push(ball);list.push(REF);if(S.dog)list.push(S.dog);list.sort((a,b)=>a.y-b.y);
   if(S.sw)for(const a of S.sw.a)list.push(a);
   if(S.thr)for(const a of S.thr.st)list.push(a);
-  {const lm=offFlagMan();if(lm)list.push(lm)}for(const b of benchList())list.push(b);for(const b of mgrList())list.push(b);if(S.pv)for(const e of S.pv.all)list.push(e);for(const e of ldList())list.push(e);if(S.pins)for(const e of S.pins.gm)list.push(e);if(S.med&&!S.replay){for(const m of S.med.ms)list.push(m);if(!S.med.ext)list.push(S.med.pat)}if(S.offW&&!S.replay)for(const w of S.offW)list.push(w.p);list.sort((a,b)=>a.y-b.y);
+  {const lm=offFlagMan();if(lm)list.push(lm)}for(const b of benchList())list.push(b);for(const b of mgrList())list.push(b);if(S.pv)for(const e of S.pv.all)list.push(e);for(const e of ldList())list.push(e);if(S.pins)for(const e of S.pins.gm)list.push(e);if(S.med&&!S.replay){for(const m of S.med.ms)list.push(m);if(!S.med.ext)list.push(S.med.pat)}if(S.offW&&!S.replay)for(const w of S.offW)list.push(w.p);if(!TDV()){if(S.bb)list.push({bbw:S.bb,y:S.bb.y});if(S.bb2)list.push({bbw:S.bb2,y:S.bb2.y})}list.sort((a,b)=>a.y-b.y);
   offFlagDraw();drawTrail();refAdvDraw();
-  for(const e of list)e===ball?drawBall():e===S.dog?drawInv(e):drawP(e);
+  for(const e of list)e===ball?drawBall():e===S.dog?drawInv(e):e.bbw?drawBB(e.bbw):drawP(e);
   if(S.thr&&!S.replay)guard(drawThr);
-  drawDivots();drawParts();drawSplash();guard(drawDust);guard(drawPv);guard(drawRefSig);guard(drawSubBoard);drawBanana();drawBB();drawBB(S.bb2);drawCamMan();guard(drawMicMan);guard(drawKiosk);guard(drawMascot);guard(drawPhf);guard(drawThBar);offFlagFlag();mgrDraw();
+  drawDivots();drawParts();drawSplash();guard(drawDust);guard(drawPv);guard(drawRefSig);guard(drawSubBoard);drawBanana();if(TDV()){drawBB();drawBB(S.bb2)}drawCamMan();guard(drawMicMan);guard(drawKiosk);guard(drawMascot);guard(drawPhf);guard(drawThBar);offFlagFlag();mgrDraw();
   if(S.card){
     const cp=S.card.p,cq=P(cp.x,cp.y);let ox=0;
     if(S.card.vx!=null&&Math.hypot(cp.x-S.card.vx,cp.y-S.card.vy)<12)ox=cp.x>=S.card.vx?7:-7;
@@ -11471,7 +11552,7 @@ function buildMenu(m){
   case'about':
     sp.title='ABOUT KICKOFF 6128';sp.w=330;
     sp.lines=['AN ORIGINAL FIVE-A-SIDE FOOTBALL GAME','A TRIBUTE TO MATCH DAY II','AND THE 8-BIT CLASSICS OF THE AMSTRAD CPC','',
-      'VERSION 10.62','ONE FILE. NO ASSETS. PURE CANVAS.','','CREATED BY M. SOFOPOULOS','MSOFOPOULOS@GMAIL.COM','BUILT WITH CLAUDE','',
+      'VERSION 10.64','ONE FILE. NO ASSETS. PURE CANVAS.','','CREATED BY M. SOFOPOULOS','MSOFOPOULOS@GMAIL.COM','BUILT WITH CLAUDE','',
       'CLUB NAMES ARE USED FOR FUN ONLY','AND ARE NOT AFFILIATED OR OFFICIAL'].concat(ERRL?[''].concat(wrapTxt('LAST ERROR: '+ERRL,46)):[]);
     I.push({k:'act',label:'THE 10.0 STORY',fn:()=>goMenu('ten')});
     I.push({k:'act',label:'BACK',fn:back});
@@ -11951,7 +12032,7 @@ let instEv=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e});
 addEventListener('appinstalled',()=>{instEv=null});
 try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{})})}catch(e){}
-const APPV='10.62';
+const APPV='10.64';
 const UPD={nw:'',st:'',ck:0};
 function updNewer(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<4;i++){const p=x[i]||0,q=y[i]||0;if(p!==q)return p>q}return false}
 async function updCheck(manual){

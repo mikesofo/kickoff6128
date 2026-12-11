@@ -34,10 +34,16 @@ Kickoff 6128 is an original tribute to *Match Day II* on the Amstrad CPC. It use
 
 ## Release notes
 
-### 10.62
+### 10.64
 
-- 14 new crowd clips (from the Grok recordings) join the chant and cheer pool; a new goal-cheer recording plays when a team scores.
-- Running legs: stride tied to distance travelled (no foot sliding), stronger rearward leg extension, cadence retuned.
+- Offside: the yellow line shows the true line at the moment of the pass, free kick spot taken from the offender's position at the pass, tolerance removed (level is onside).
+- Free kicks: teammates wait just behind the offside line and move to open space.
+- Ball boys are depth-sorted with the players.
+- Stands band: drum grooves and rhythmic claps mixed with the crowd samples; rotating real-crowd bed.
+
+### 10.63
+
+- Running arms swing lower (hands no longer rise too high).
 
 ### 10.62
 
