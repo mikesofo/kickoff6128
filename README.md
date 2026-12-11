@@ -34,6 +34,13 @@ Kickoff 6128 is an original tribute to *Match Day II* on the Amstrad CPC. It use
 
 ## Release notes
 
+### 10.65
+
+- Offside review: whistle pauses the game and rewinds to the moment the pass was played, marking passer, offender and the line.
+- Tunnel scene is isometric on the real pitch; teams walk out from the lower edge at the midline.
+- Keepers only claim balls within reach (no more phantom catches).
+- Louder goal roar with two new goal clips; crowd bus with bass boost and compression, drum fills, less repetition.
+
 ### 10.64
 
 - Offside: the yellow line shows the true line at the moment of the pass, free kick spot taken from the offender's position at the pass, tolerance removed (level is onside).
