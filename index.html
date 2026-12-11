@@ -460,17 +460,18 @@ function CB(){
   if(CB.c===ac&&CB.n)return CB.n;
   try{
     const i=ac.createGain(),ls=ac.createBiquadFilter(),pk=ac.createBiquadFilter(),cp=ac.createDynamicsCompressor(),mk=ac.createGain(),lm=ac.createDynamicsCompressor();
-    ls.type='lowshelf';ls.frequency.value=170;ls.gain.value=6;pk.type='peaking';pk.frequency.value=2800;pk.Q.value=.8;pk.gain.value=3;
-    cp.threshold.value=-24;cp.knee.value=10;cp.ratio.value=4;cp.attack.value=.008;cp.release.value=.22;mk.gain.value=1.7;
+    ls.type='lowshelf';ls.frequency.value=170;ls.gain.value=2.5;pk.type='peaking';pk.frequency.value=2800;pk.Q.value=.8;pk.gain.value=1.5;
+    cp.threshold.value=-20;cp.knee.value=10;cp.ratio.value=4;cp.attack.value=.008;cp.release.value=.22;mk.gain.value=.95;
     lm.threshold.value=-4;lm.knee.value=0;lm.ratio.value=20;lm.attack.value=.002;lm.release.value=.1;
     i.connect(ls);ls.connect(pk);pk.connect(cp);cp.connect(mk);mk.connect(lm);lm.connect(ac.destination);CB.c=ac;CB.n=i;return i;
   }catch(e){return ac.destination}
 }
 const RK=[];
+function crowdDuck(sec,to){try{const b=CB();if(!b||!b.gain)return;const t=ac.currentTime;b.gain.cancelScheduledValues(t);b.gain.setTargetAtTime(to,t,.08);b.gain.setTargetAtTime(1,t+sec,1.2)}catch(e){}}
 function pickR(pool){let k,tr=0;do{k=pick(pool)}while(RK.includes(k)&&tr++<10&&pool.length>RK.length+1);RK.push(k);while(RK.length>Math.min(9,pool.length-2))RK.shift();return k}
 function cheer(goal){
   if(S.demo)return;
-  if(goal&&!S.tr)setTimeout(()=>standsBeat(pick(['ole','ultra','rock']),3,1.15),2600);
+  if(goal&&!S.tr)setTimeout(()=>standsBeat(pick(['ole','ultra','rock']),2,.9),9000);
   const vol=L_VOL[O.sound]*CHV('vc');
   if(!vol)return;
   try{
@@ -486,7 +487,7 @@ function cheer(goal){
     o.frequency.setValueAtTime(260,t);o.frequency.exponentialRampToValueAtTime(420,t+.6);og.gain.setValueAtTime(.0001,t);og.gain.exponentialRampToValueAtTime(.05*vol,t+.3);og.gain.exponentialRampToValueAtTime(.0001,t+1.3);
     o.connect(of);of.connect(og);og.connect(CB());o.start(t);o.stop(t+1.35);
     applause(2.6,.11);
-    if(smpOn()){const gl=goal?['gl1','gl2','gl3','gl4'].filter(q=>SMP[q]):[];if(gl.length){const g1=pickR(gl);if(gl.length>1){let g2=pickR(gl);if(g2===g1)g2=gl.find(q=>q!==g1);smpPlay(g2,{t:ac.currentTime+.25+Math.random()*.2,g:vol*2.4*(S.derby?1.3:1),d:9+Math.random(),off:Math.random()*.3,rate:1.02+.05*Math.random(),fi:.15,fo:2.4,rev:.3,pan:(Math.random()<.5?-1:1)*(.3+Math.random()*.3)})}bdKick(ac.currentTime+.02,.6*vol);bdKick(ac.currentTime+.3,.4*vol)}if(gl.length)smpPlay(pickR(gl),{g:vol*4.2*(S.derby?1.3:1),d:10.5+Math.random(),off:Math.random()*.3,rate:.98+.04*Math.random(),fi:.08,fo:2.2,rev:.25,pan:(Math.random()-.5)*.2});const sw=Object.keys(SMP).filter(q=>SMP[q]&&/^sw/.test(q)),ch=Object.keys(SMP).filter(q=>SMP[q]&&/^ch/.test(q));if(sw.length){smpPlay(pickR(sw),{g:vol*(gl.length?.9:2.2)*(S.derby?1.4:1),d:5.5+Math.random()*1.5,off:Math.random()*.6,rate:.96+.08*Math.random(),fi:.15+Math.random()*.2,fo:1.5+Math.random(),rev:.3,pan:(Math.random()-.5)*.4});if(ch.length&&Math.random()<.6)smpPlay(pickR(ch),{t:ac.currentTime+.1+Math.random()*.4,g:vol*1.1,d:5,off:Math.random(),rate:.96+.08*Math.random(),fi:.4,fo:1.5,rev:.35,pan:(Math.random()-.5)*.8})}}
+    if(smpOn()){const gl=goal?['gl1','gl2','gl3','gl4'].filter(q=>SMP[q]):[];if(gl.length){crowdDuck(7,.22);const g1=pickR(gl);if(gl.length>1){let g2=pickR(gl);if(g2===g1)g2=gl.find(q=>q!==g1);smpPlay(g2,{dry:1,t:ac.currentTime+.25+Math.random()*.2,g:vol*1.6*(S.derby?1.3:1),d:9+Math.random(),off:Math.random()*.3,rate:1.02+.05*Math.random(),fi:.15,fo:2.4,rev:.3,pan:(Math.random()<.5?-1:1)*(.3+Math.random()*.3)})}bdKick(ac.currentTime+.02,.6*vol);bdKick(ac.currentTime+.3,.4*vol)}if(gl.length)smpPlay(pickR(gl),{dry:1,g:vol*2.6*(S.derby?1.3:1),d:10.5+Math.random(),off:Math.random()*.3,rate:.98+.04*Math.random(),fi:.08,fo:2.2,rev:.25,pan:(Math.random()-.5)*.2});const sw=Object.keys(SMP).filter(q=>SMP[q]&&/^sw/.test(q)),ch=Object.keys(SMP).filter(q=>SMP[q]&&/^ch/.test(q));if(sw.length){smpPlay(pickR(sw),{g:vol*(gl.length?.9:2.2)*(S.derby?1.4:1),d:5.5+Math.random()*1.5,off:Math.random()*.6,rate:.96+.08*Math.random(),fi:.15+Math.random()*.2,fo:1.5+Math.random(),rev:.3,pan:(Math.random()-.5)*.4});if(ch.length&&Math.random()<.6)smpPlay(pickR(ch),{t:ac.currentTime+.1+Math.random()*.4,g:vol*1.1,d:5,off:Math.random(),rate:.96+.08*Math.random(),fi:.4,fo:1.5,rev:.35,pan:(Math.random()-.5)*.8})}}
   }catch(e){}
 }
 
@@ -531,15 +532,15 @@ function ambTick(){
     const rec=smpOn()&&SMP.amb&&SMP.ambHi;
     if(rec&&!AMB.rl){AMB.rl=[SMP.amb,SMP.ambHi].map(b=>{const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.loop=true;g.gain.value=0;s.connect(g);g.connect(CB());s.start(0,Math.random()*b.duration);return g})}
     if(AMB.rl){
-      const cr2=S.cr||0,mul=on?vol*(S.derby?1.5:1)*(anQ()?.12:1)*(rpn?.6:1)*(1+.1*Math.sin(S.t/90)):0;
+      const cr2=S.cr||0,mul=on?vol*.65*(S.derby?1.4:1)*(anQ()?.12:1)*(rpn?.6:1)*(1+.1*Math.sin(S.t/90)):0;
       AMB.rl[0].gain.setTargetAtTime(rec?mul*(1.5-.9*cr2):0,ac.currentTime,.5);
       AMB.rl[1].gain.setTargetAtTime(rec?mul*(.3+2.1*cr2):0,ac.currentTime,.5);
     }
     if(on&&!rpn&&smpOn()&&!anQ()){
       const nw=Date.now();
-      if(nw>(S.ambAt||0)){S.ambAt=nw+9000+Math.random()*8000;const pl=Object.keys(SMP).filter(k=>SMP[k]&&/^(ch|sw)/.test(k));
+      if(nw>(S.ambAt||0)){S.ambAt=nw+16000+Math.random()*16000;const pl=Object.keys(SMP).filter(k=>SMP[k]&&/^(ch|sw)/.test(k));
         if(pl.length&&Math.random()<.35+.6*(S.cr||0)){const k=pickR(pl),b=SMP[k],d=Math.min(b.duration-.5,8+Math.random()*4);smpPlay(k,{d,off:Math.random()*Math.max(0,b.duration-d-.2),rate:.96+.08*Math.random(),g:vol*(.25+.8*(S.cr||0))*(S.derby?1.4:1),fi:2.4,fo:3,hp:90,pan:(Math.random()-.5)*.8,rev:.35})}}
-      if(nw>(S.beatAt||0)){S.beatAt=nw+45000+Math.random()*50000;if((S.cr||0)>.3&&!S.sp&&!S.pause&&Math.random()<.7)standsBeat(pick(['stomp','ole','rock','ultra']),2+(Math.random()<.4?1:0),.9)}
+      if(nw>(S.beatAt||0)){S.beatAt=nw+90000+Math.random()*120000;if((S.cr||0)>.45&&!S.sp&&!S.pause&&Math.random()<.5)standsBeat(pick(['stomp','ole','rock','ultra']),2+(Math.random()<.4?1:0),.9)}
     }
     AMB.gn.gain.setTargetAtTime(rec?0:Math.max(0,tg),ac.currentTime,.3);
     AMB.f.frequency.setTargetAtTime(rpn?330:600+500*(S.cr||0),ac.currentTime,.3);
@@ -580,7 +581,7 @@ function smpPlay(k,o){
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(G,t+fi);g.gain.setValueAtTime(G,Math.max(t+fi,t+dur-fo));g.gain.linearRampToValueAtTime(0,t+dur);
   if(o.hp){const h=ac.createBiquadFilter();h.type='highpass';h.frequency.value=o.hp;s.connect(h);h.connect(g)}else s.connect(g);
   let n=g;if(o.pan&&ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=o.pan;g.connect(p);n=p}
-  n.connect(CB());
+  n.connect(o.dry?ac.destination:CB());
   if(o.rev){try{const w=ac.createGain();w.gain.value=o.rev;n.connect(w);w.connect(stadRev(ac,ac.destination))}catch(e){}}
   s.start(t,off,dur*rate);return s;
 }
@@ -680,14 +681,14 @@ function standsBeat(kind,bars,lv){
   const now=Date.now();if(S.beatEnd&&now<S.beatEnd)return false;
   try{
     ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
-    const P=BEATP[kind]||BEATP.rock,bpm=P.bpm[0]+Math.random()*(P.bpm[1]-P.bpm[0]),sub=P.st===16?4:2,step=60/bpm/sub,nb=bars||2,t0=ac.currentTime+.08,cr=S.cr||0,L=(lv||1)*(.8+.5*cr)*(S.derby?1.25:1);
+    const P=BEATP[kind]||BEATP.rock,bpm=P.bpm[0]+Math.random()*(P.bpm[1]-P.bpm[0]),sub=P.st===16?4:2,step=60/bpm/sub,nb=bars||2,t0=ac.currentTime+.08,cr=S.cr||0,L=(lv||1)*(.55+.4*cr)*(.6+.7*Math.random())*(S.derby?1.2:1);
     const total=nb*P.st*step;S.beatEnd=now+total*1000+600;
     const pool=smpOn()?Object.keys(SMP).filter(k=>SMP[k]&&/^(ch|sw|ambHi|gl)/.test(k)):[];
     /* a long, quiet bed of the real crowd under the groove */
-    if(pool.length){const k=pickR(pool),b=SMP[k],d=Math.min(total+.8,b.duration-.4);smpPlay(k,{t:t0,d,off:Math.random()*Math.max(0,b.duration-d-.2),rate:.97+.06*Math.random(),g:vol*.9*L,fi:.5,fo:1,hp:100,pan:(Math.random()-.5)*.5,rev:.3})}
+    if(pool.length){const k=pickR(pool),b=SMP[k],d=Math.min(total+.8,b.duration-.4);smpPlay(k,{t:t0,d,off:Math.random()*Math.max(0,b.duration-d-.2),rate:.97+.06*Math.random(),g:vol*.5*L,fi:.5,fo:1,hp:100,pan:(Math.random()-.5)*.5,rev:.3})}
     for(let b=0;b<nb;b++)for(let i=0;i<P.st;i++){
       const T=t0+(b*P.st+i)*step,acc=i%P.st===0?1.25:i%sub===0?1:.8,j=(Math.random()-.5)*.012;
-      if(P.k[i])bdKick(T+j,.36*vol*L*acc);
+      if(P.k[i])bdKick(T+j,.28*vol*L*acc);
       if(b===nb-1&&i>=P.st-sub*2&&i%(sub>2?2:1)===0){bdTom(T+j,.16*vol*L,170-(i%P.st-(P.st-sub*2))*14);for(let k=0;k<14;k++)clap1(T+(Math.random()-.3)*.05,.012*vol*L*(.4+Math.random()*.6))}
       if(i%P.st===0&&b>0&&b%2===0)for(let k=0;k<40;k++)clap1(T+(Math.random()-.3)*.07,.012*vol*L*(.4+Math.random()*.6));
       if(P.s[i])bdNoise(T+j,.07*vol*L,260,.5,.09);/* board stomp / bass thump */
@@ -696,7 +697,7 @@ function standsBeat(kind,bars,lv){
       /* a short shout of the crowd on the accented beats */
       if(pool.length&&(P.k[i]||P.c[i])&&(i%P.st===0||(i%sub===0&&Math.random()<.65)||(P.c[i]&&Math.random()<.3))){
         const k=pickR(pool),bb=SMP[k],dur=Math.min(.25+Math.random()*.3,bb.duration-.3),off=Math.random()*Math.max(0,bb.duration-dur-.1);
-        smpPlay(k,{t:T,d:dur,off,rate:.95+.1*Math.random(),g:vol*1.7*L*acc,fi:.02,fo:Math.min(.25,dur*.6),hp:130,pan:(Math.random()-.5)*.6,rev:.3});
+        smpPlay(k,{t:T,d:dur,off,rate:.95+.1*Math.random(),g:vol*1.0*L*acc,fi:.02,fo:Math.min(.25,dur*.6),hp:130,pan:(Math.random()-.5)*.6,rev:.3});
       }
     }
     return true;
@@ -3146,11 +3147,11 @@ function ballStep(){
       say('THE KEEPER HAS HELD IT FOR TOO LONG - INDIRECT FREE KICK');S.msg='5 SECOND RULE';S.msgT=60;
       const t=startSet('FREE',1-k.tm,clamp(k.x,X0+8,X1-8),k.y);S.ind={k:S.lastK,tm:1-k.tm};return}
   }else S.gkT=0;
-  /* a keeper who has the ball under control and is pushed and pulled by an opponent for more than 2 seconds: foul on the attacker */
+  /* a keeper who has the ball under control and is pushed and pulled by an opponent for more than 1 second: foul on the attacker */
   {let kf=null;
    if(po&&!S.sp&&!S.tr&&!S.pso&&!S.demo&&O.fouls&&Math.abs(po.x-(po.tm?X1:X0))<PBD&&Math.abs(po.y-CY)<PBH){
      for(const q of players)if(q.tm!==po.tm&&!q.gk&&!q.ref&&!(q.fall>0)&&dist(q,po)<8.5){kf=q;break}}
-   if(kf){if((S.kC=(S.kC|0)+1)>120){S.kC=0;const k=po;S.owner=null;for(const q of players)q.hold=0;say('THE KEEPER IS BEING HARASSED - FOUL ON THE ATTACKER');foul(kf,k);return}}
+   if(kf){if(S.kC===30){S.msg='HANDS OFF THE KEEPER!';S.msgT=40}if((S.kC=(S.kC|0)+1)>60){S.kC=0;const k=po;S.owner=null;for(const q of players)q.hold=0;say('THE KEEPER IS BEING HARASSED - FOUL ON THE ATTACKER');foul(kf,k);return}}
    else S.kC=0}
   const hk=players.find(q=>q.gk&&q.hold>0);
   if(hk){
@@ -4879,6 +4880,28 @@ function grainTD(){
     }
   }
 }
+let GISO=null;
+/* isometric grass texture: fine blades and soft clumps, finer in the distance and coarser near the camera, locked to the pitch so it scrolls with it */
+function grassISO(){
+  if(!GISO){
+    GISO=[];let sd=777;const r=()=>(sd=(sd*1103515245+12345)&0x7fffffff)/0x7fffffff;
+    for(const sz of[48,64]){
+      const c=document.createElement('canvas');c.width=c.height=sz;const x=c.getContext('2d');
+      for(let i=0;i<sz*sz/9;i++){
+        const px=r()*sz,py=r()*sz,k=r(),h=1.5+r()*2.5,lean=(r()-.5)*1.6;
+        x.strokeStyle=k<.45?'rgba(0,30,0,.16)':k<.8?'rgba(200,255,150,.13)':'rgba(255,255,200,.1)';x.lineWidth=.7;
+        x.beginPath();x.moveTo(px,py);x.lineTo(px+lean,py-h);x.stroke();
+        if(px<2)x.fillRect(px+sz,py,.01,.01);
+      }
+      for(let i=0;i<sz/5;i++){const px=r()*sz,py=r()*sz;x.fillStyle='rgba(0,40,0,.06)';x.beginPath();x.ellipse(px,py,3+r()*3,1.4+r(),0,0,6.29);x.fill()}
+      GISO.push(g.createPattern(c,'repeat'));
+    }
+  }
+  const p0=P(0,0);
+  const lay=(pat,sz,sc,y0,y1,al)=>{if(!pat)return;const st=sz*sc,tx=((p0[0]%st)+st)%st-st,ty=((p0[1]%st)+st)%st-st;
+    g.save();g.globalAlpha=al;g.beginPath();g.rect(0,y0,W,y1-y0);g.clip();g.translate(tx,ty);g.scale(sc,sc);g.fillStyle=pat;g.fillRect(-tx/sc,-ty/sc,W/sc+sz*2+2,H/sc+sz*2+2);g.restore()};
+  lay(GISO[0],48,1,28,150,.8);lay(GISO[1],64,1.35,120,H,1);
+}
 function drawGrass0(){
   const sc=SC[S.surf]||PITCHES[O.pitch];
   {const t0=TDV()?28:Math.max(28,68-camYi*KY);g.fillStyle=sc.a;g.fillRect(0,t0,W,H-t0)}
@@ -4890,6 +4913,7 @@ function drawGrass0(){
     poly([P(x,Y0-24),P(x+sw0,Y0-24),P(x+sw0,Y1+40),P(x,Y1+40)],sc.b);
   }
   if(O.tdd&&TDV())grainTD();
+  if(!TDV()&&!(S.surf===3||S.surf===5))grassISO();
   if(O.wear&&S.wear&&!S.tr){
     const wr=S.wear,wt=S.surf===2?'86,84,92':'104,74,38';
     for(let r=0;r<WR;r++)for(let c=0;c<WC;c++){
@@ -6057,11 +6081,12 @@ const INSTR=[
  ['MANAGER CAREER (10.0)','Competitions > Manager Career: pick a club and play whole league seasons. You earn budget for each result (win 3, draw 1, plus 1 for scoring three). Spend 2 to train a player (his weakest skill goes up one, twice per season each) and 5 to sign a star in the transfer window (open at the start of the season and at mid-season); sell a player for 3. Between seasons the young improve and veterans decline or retire. The board sets a target position that tightens every year. Switch it off with Options > Manager Career.'],
  ['HALL OF FAME AND HISTORY (10.0)','Records and Extras > Hall of Fame keeps your personal bests: biggest win, fastest goal, longest unbeaten run, longest-range goal, most goals in a match, hat-tricks, tutorial stars, achievements and stickers. Match History keeps the last 40 matches with scorers and a written match story, also shown on the full-time screen. Options: Match Story and History, Hall of Fame Records.'],
  ['CLUB CREATOR AND FORMATIONS (10.0)','Team and Players > Club Creator: pick any club slot, name it, make a badge from up to three letters in four styles, roll random kit colours or a random squad with 1980s shirt numbers, then fine-tune in the editors. Tactics Board > Formation Library: save a formation into three slots, load it onto either team, mirror it left to right or copy team 1 to team 2.'],
- ['NEW IN 10.65','OFFSIDE REVIEW: the game pauses and rewinds to the moment of the pass, showing passer, offender and the line. TUNNEL is now isometric on the real pitch. KEEPERS no longer catch far-away balls. LOUDER GOAL ROAR plus two new goal clips, punchier crowd mix with bass, drum fills and less repetition.'],
+ ['NEW IN 10.66','CROWD MIX: quieter and less constant, the goal roar plays clean over a ducked crowd. KEEPER PROTECTION: harassing a keeper who holds the ball for more than 1 second is now a foul (with a HANDS OFF warning). GRASS TEXTURE: blades and clumps on the isometric pitch.'],
+['NEW IN 10.65','OFFSIDE REVIEW: the game pauses and rewinds to the moment of the pass, showing passer, offender and the line. TUNNEL is now isometric on the real pitch. KEEPERS no longer catch far-away balls. LOUDER GOAL ROAR plus two new goal clips, punchier crowd mix with bass, drum fills and less repetition.'],
 ['NEW IN 10.64','OFFSIDE FIXED: the yellow line now shows where the offside line really was when the ball was played (second-last defender, ball or halfway), the free kick is taken from where the offender stood at that moment, and the attacker\'s 2-unit tolerance is gone - level is onside. FREE KICKS: teammates no longer run beyond the defenders - they wait just behind the offside line and look for open space, ready for a pass or header. BALL BOYS are drawn behind or in front of players by depth, no longer always in front. STANDS BAND: drum grooves (bass drum, toms, board stomps) with rhythmic hand claps, mixed with slices of all your crowd samples, play after chants, after goals and now and then when the crowd is up; a rotating bed of real crowd clips runs under the match.'],
  ['NEW IN 10.63','LOWER ARMS: running players no longer raise their hands too high; the hands now swing at chest height.'],
  ['NEW IN 10.62','NEW CROWD SAMPLES: your Grok recordings are cut into 14 extra cheer and chant clips, and the goal cheer recording now plays whenever a team scores. FEET IN SYNC: the stride length is tied to the distance the player covers, so the planted foot no longer slides on the grass, and the back leg now extends further behind the body when running. ARMS: running arms keep a fixed upper arm and forearm length, so the hands no longer stretch.'],
- ['NEW IN 10.61','LESS STOOP, KEEPER PROTECTION: the forward lean when running is reduced so players no longer look hunched. If a keeper has the ball under control in his area and an opponent keeps on pushing at him for more than 2 seconds, the referee gives a foul against the attacker (needs fouls on).'],
+ ['NEW IN 10.61','LESS STOOP, KEEPER PROTECTION: the forward lean when running is reduced so players no longer look hunched. If a keeper has the ball under control in his area and an opponent keeps on pushing at him for more than 1 second, the referee gives a foul against the attacker (needs fouls on).'],
  ['NEW IN 10.60','MORE NATURAL RUNNING AND KEEPER PICK-UP: runners now lean clearly forward from the hips, with the head leading. When the ball is at the keeper\'s feet inside his area he bends down, reaches with both hands, scoops it up and rises with it to his chest.'],
  ['NEW IN 10.59','REFEREE SIGNALS FROM THE FRONT: when the referee faces or turns his back to the camera, his advantage, penalty and free kick arm signals now show too (they only appeared from the side before).'],
  ['NEW IN 10.58','FIXES: the ball in a throw-in now sits in the thrower\'s hands above his head instead of floating away. The referee\'s decision signals (advantage, penalty, free kick) use proper bent arms with sleeves and a natural raise and lower. The semicircle on each penalty area now meets the box line at both ends in the isometric view.'],
@@ -11625,7 +11650,7 @@ function buildMenu(m){
   case'about':
     sp.title='ABOUT KICKOFF 6128';sp.w=330;
     sp.lines=['AN ORIGINAL FIVE-A-SIDE FOOTBALL GAME','A TRIBUTE TO MATCH DAY II','AND THE 8-BIT CLASSICS OF THE AMSTRAD CPC','',
-      'VERSION 10.65','ONE FILE. NO ASSETS. PURE CANVAS.','','CREATED BY M. SOFOPOULOS','MSOFOPOULOS@GMAIL.COM','BUILT WITH CLAUDE','',
+      'VERSION 10.66','ONE FILE. NO ASSETS. PURE CANVAS.','','CREATED BY M. SOFOPOULOS','MSOFOPOULOS@GMAIL.COM','BUILT WITH CLAUDE','',
       'CLUB NAMES ARE USED FOR FUN ONLY','AND ARE NOT AFFILIATED OR OFFICIAL'].concat(ERRL?[''].concat(wrapTxt('LAST ERROR: '+ERRL,46)):[]);
     I.push({k:'act',label:'THE 10.0 STORY',fn:()=>goMenu('ten')});
     I.push({k:'act',label:'BACK',fn:back});
@@ -12105,7 +12130,7 @@ let instEv=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e});
 addEventListener('appinstalled',()=>{instEv=null});
 try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{})})}catch(e){}
-const APPV='10.65';
+const APPV='10.66';
 const UPD={nw:'',st:'',ck:0};
 function updNewer(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<4;i++){const p=x[i]||0,q=y[i]||0;if(p!==q)return p>q}return false}
 async function updCheck(manual){

@@ -34,6 +34,12 @@ Kickoff 6128 is an original tribute to *Match Day II* on the Amstrad CPC. It use
 
 ## Release notes
 
+### 10.66
+
+- Crowd audio quieter, more varied and less frequent; goal clips play over a ducked crowd so they are clearly heard.
+- Keeper harassment foul after 1 second (was 2), with a HANDS OFF THE KEEPER warning.
+- Grass texture in the isometric view.
+
 ### 10.65
 
 - Offside review: whistle pauses the game and rewinds to the moment the pass was played, marking passer, offender and the line.
