@@ -6082,7 +6082,8 @@ const INSTR=[
  ['MANAGER CAREER (10.0)','Competitions > Manager Career: pick a club and play whole league seasons. You earn budget for each result (win 3, draw 1, plus 1 for scoring three). Spend 2 to train a player (his weakest skill goes up one, twice per season each) and 5 to sign a star in the transfer window (open at the start of the season and at mid-season); sell a player for 3. Between seasons the young improve and veterans decline or retire. The board sets a target position that tightens every year. Switch it off with Options > Manager Career.'],
  ['HALL OF FAME AND HISTORY (10.0)','Records and Extras > Hall of Fame keeps your personal bests: biggest win, fastest goal, longest unbeaten run, longest-range goal, most goals in a match, hat-tricks, tutorial stars, achievements and stickers. Match History keeps the last 40 matches with scorers and a written match story, also shown on the full-time screen. Options: Match Story and History, Hall of Fame Records.'],
  ['CLUB CREATOR AND FORMATIONS (10.0)','Team and Players > Club Creator: pick any club slot, name it, make a badge from up to three letters in four styles, roll random kit colours or a random squad with 1980s shirt numbers, then fine-tune in the editors. Tactics Board > Formation Library: save a formation into three slots, load it onto either team, mirror it left to right or copy team 1 to team 2.'],
- ['NEW IN 10.67','KEEPER HARASSMENT: a keeper who holds the ball is now pinned while an opponent crowds him, so the foul after 1 second really happens, and the keeper himself takes the free kick. Also fixed a rare crash-to-NaN where a player froze after an instant replay.'],
+ ['NEW IN 10.68','CONTINUE SAVED MATCH: players no longer run in slow motion after loading a save (old timers from the saved match were still counting against the new clock).'],
+['NEW IN 10.67','KEEPER HARASSMENT: a keeper who holds the ball is now pinned while an opponent crowds him, so the foul after 1 second really happens, and the keeper himself takes the free kick. Also fixed a rare crash-to-NaN where a player froze after an instant replay.'],
 ['NEW IN 10.66','CROWD MIX: quieter and less constant, the goal roar plays clean over a ducked crowd. KEEPER PROTECTION: harassing a keeper who holds the ball for more than 1 second is now a foul (with a HANDS OFF warning). GRASS TEXTURE: blades and clumps on the isometric pitch.'],
 ['NEW IN 10.65','OFFSIDE REVIEW: the game pauses and rewinds to the moment of the pass, showing passer, offender and the line. TUNNEL is now isometric on the real pitch. KEEPERS no longer catch far-away balls. LOUDER GOAL ROAR plus two new goal clips, punchier crowd mix with bass, drum fills and less repetition.'],
 ['NEW IN 10.64','OFFSIDE FIXED: the yellow line now shows where the offside line really was when the ball was played (second-last defender, ball or halfway), the free kick is taken from where the offender stood at that moment, and the attacker\'s 2-unit tolerance is gone - level is onside. FREE KICKS: teammates no longer run beyond the defenders - they wait just behind the offside line and look for open space, ready for a pass or header. BALL BOYS are drawn behind or in front of players by depth, no longer always in front. STANDS BAND: drum grooves (bass drum, toms, board stomps) with rhythmic hand claps, mixed with slices of all your crowd samples, play after chants, after goals and now and then when the crowd is up; a rotating bed of real crowd clips runs under the match.'],
@@ -9644,7 +9645,7 @@ function loadGame(n){
     S.surf=d.surf;S.stad=d.stad;S.tod=d.tod;S.wea=d.wea;S.wet=d.wea===1||d.wea===3;S.wmax=WMAX[d.wea|0];S.wang=d.wang;
     {const nn=[0,150,60,280][d.wea];S.rain=Array.from({length:nn},()=>({x:Math.random()*W,y:28+Math.random()*(H-52),v:3.2+Math.random()*1.8}))}
     const keep=[];
-    for(const sp of d.players){const p=players.find(q=>q.tm===sp.tm&&q.i===sp.i);if(!p)continue;for(const k in sp)p[k]=sp[k];p.vx=p.vy=0;p.dive=null;keep.push(p)}
+    for(const sp of d.players){const p=players.find(q=>q.tm===sp.tm&&q.i===sp.i);if(!p)continue;for(const k in sp)p[k]=sp[k];p.vx=p.vy=0;p.dive=null;/* timestamps from the saved match mean nothing after S.t restarts (they left players slowed or winded for ages) */for(const k of['sprT','slow','wnd','rsS','rcd','ccCool','tkc','shd','shT','htc','hpT','ddk','ptT','colT','spT','glsT','crT','fall','cd','lunge','jz','jv','th','tc','fz','wall','rec','hold','bk'])if(k in p)p[k]=(k==='fz'||k==='wall')?false:0;keep.push(p)}
     players=keep;S.offP=[];
     ball.x=d.ball[0];ball.y=d.ball[1];ball.z=0;ball.vx=ball.vy=ball.vz=0;
     S.rbuf=[];S.hl=[];S.owner=null;cam=clamp(ball.x,X0+52,X1-52);
@@ -11652,7 +11653,7 @@ function buildMenu(m){
   case'about':
     sp.title='ABOUT KICKOFF 6128';sp.w=330;
     sp.lines=['AN ORIGINAL FIVE-A-SIDE FOOTBALL GAME','A TRIBUTE TO MATCH DAY II','AND THE 8-BIT CLASSICS OF THE AMSTRAD CPC','',
-      'VERSION 10.67','ONE FILE. NO ASSETS. PURE CANVAS.','','CREATED BY M. SOFOPOULOS','MSOFOPOULOS@GMAIL.COM','BUILT WITH CLAUDE','',
+      'VERSION 10.68','ONE FILE. NO ASSETS. PURE CANVAS.','','CREATED BY M. SOFOPOULOS','MSOFOPOULOS@GMAIL.COM','BUILT WITH CLAUDE','',
       'CLUB NAMES ARE USED FOR FUN ONLY','AND ARE NOT AFFILIATED OR OFFICIAL'].concat(ERRL?[''].concat(wrapTxt('LAST ERROR: '+ERRL,46)):[]);
     I.push({k:'act',label:'THE 10.0 STORY',fn:()=>goMenu('ten')});
     I.push({k:'act',label:'BACK',fn:back});
@@ -12132,7 +12133,7 @@ let instEv=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e});
 addEventListener('appinstalled',()=>{instEv=null});
 try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{})})}catch(e){}
-const APPV='10.67';
+const APPV='10.68';
 const UPD={nw:'',st:'',ck:0};
 function updNewer(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<4;i++){const p=x[i]||0,q=y[i]||0;if(p!==q)return p>q}return false}
 async function updCheck(manual){

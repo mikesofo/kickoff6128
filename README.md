@@ -34,6 +34,10 @@ Kickoff 6128 is an original tribute to *Match Day II* on the Amstrad CPC. It use
 
 ## Release notes
 
+### 10.68
+
+- Loading a saved match no longer leaves some players in slow motion (stale timers are cleared).
+
 ### 10.67
 
 - Keeper harassment: a keeper holding the ball is pinned while an opponent crowds him, so the 1-second foul actually triggers; the keeper takes the free kick.
