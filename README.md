@@ -34,6 +34,11 @@ Kickoff 6128 is an original tribute to *Match Day II* on the Amstrad CPC. It use
 
 ## Release notes
 
+### 10.67
+
+- Keeper harassment: a keeper holding the ball is pinned while an opponent crowds him, so the 1-second foul actually triggers; the keeper takes the free kick.
+- Fixed rare NaN positions after dive restore (replay snapshots).
+
 ### 10.66
 
 - Crowd audio quieter, more varied and less frequent; goal clips play over a ducked crowd so they are clearly heard.

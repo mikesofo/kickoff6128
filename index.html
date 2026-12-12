@@ -1808,6 +1808,7 @@ function startSet(kind,tm,x,y,ex){
     t.x=ball.x-dA*6;t.y=CY;
   }else{
     t=nearestTo(tm,x,y,true,ex?new Set([ex]):null);
+    if(kind==='FREE'&&S.fkGK&&S.fkGK.tm===tm&&!S.pso)t=S.fkGK;
     if(kind==='FREE'&&!S.pso&&!S.tr){const w=players.find(q=>q.tm===tm&&!q.gk&&q!==ex&&q.i===O.fkt[teamOf(tm)]);if(w)t=w}
     if(kind==='THROW'){t.x=x;t.y=y}
     else if(kind==='CORNER'){t.x=clamp(x+(x<CX?5:-5),X0+2,X1-2);t.y=clamp(y+(y<CY?5:-5),Y0+3,Y1)}
@@ -2921,7 +2922,7 @@ function gkAI(p){
     const d=p.dive;d.t++;
     const k=d.t<d.dur-4?1:d.t<d.dur?.45:0;
     const rem=d.ty===undefined?9:(d.ty-p.y)*d.dir;
-    p.vx=d.vx*k;p.vy=d.vy*k*(rem>1.5?1:rem>-.5?.3:0);p.fy=d.dir;
+    p.vx=(d.vx||0)*k;p.vy=(d.vy||0)*k*(rem>1.5?1:rem>-.5?.3:0);p.fy=d.dir||1;
     if(d.t>=d.dur+10){p.dive=null;p.rec=10}
     return;
   }
@@ -3151,11 +3152,11 @@ function ballStep(){
   {let kf=null;
    if(po&&!S.sp&&!S.tr&&!S.pso&&!S.demo&&O.fouls&&Math.abs(po.x-(po.tm?X1:X0))<PBD&&Math.abs(po.y-CY)<PBH){
      for(const q of players)if(q.tm!==po.tm&&!q.gk&&!q.ref&&!(q.fall>0)&&dist(q,po)<8.5){kf=q;break}}
-   if(kf){if(S.kC===30){S.msg='HANDS OFF THE KEEPER!';S.msgT=40}if((S.kC=(S.kC|0)+1)>60){S.kC=0;const k=po;S.owner=null;for(const q of players)q.hold=0;say('THE KEEPER IS BEING HARASSED - FOUL ON THE ATTACKER');foul(kf,k);return}}
-   else S.kC=0}
+   if(kf){if(S.kC===30){S.msg='HANDS OFF THE KEEPER!';S.msgT=40}if((S.kC=(S.kC|0)+1)>60){S.kC=0;const k=po;S.owner=null;for(const q of players)q.hold=0;say('THE KEEPER IS BEING HARASSED - FOUL ON THE ATTACKER');S.fkGK=k;foul(kf,k);S.fkGK=null;return}}
+   else S.kC=0;S.kPin=kf?1:0}
   const hk=players.find(q=>q.gk&&q.hold>0);
   if(hk){
-    hk.hold--;
+    if(!(S.kPin&&hk.hold<=3&&!HU.some(h=>h.ctrl===hk)))hk.hold--;
     if(!(S.t-(hk.hpT||-9)<=2)){hk.pk=ball.z<1.5&&!hk.dive?1:0;hk.pkF=0}hk.hpT=S.t;hk.pkF=(hk.pkF||0)+1;
     {const pq=hk.pk?Math.min(1,hk.pkF/14):0,kx=hk.x+(hk.tm?-1:1)*(hk.pk?1.75-.5*Math.max(0,(pq-.45)/.55):3),k=hk.pk?.6:.3;ball.x+=(kx-ball.x)*k;ball.y+=(hk.y-ball.y)*k;
      if(hk.pk&&hk.pkF<=16){const q=hk.pkF/14;ball.z=q<.45?0:Math.min(1,(q-.45)/.55)*8.5}
@@ -3553,7 +3554,7 @@ function applySnap(f){
   players.concat(gh).forEach((p,i)=>{
     const a=ks[p.tm*10+p.i]||(f.p[0]&&f.p[0][10]===undefined?f.p[i]:null);if(!a){p.hide=true;return}
     p.hide=false;
-    p.x=a[0];p.y=a[1];p.vx=a[2];p.vy=a[3];p.fx=a[4];p.fy=a[5];p.an=a[6];p.lunge=a[7];p.dive=a[8];p.cd=a[9];
+    p.x=a[0];p.y=a[1];p.vx=a[2];p.vy=a[3];p.fx=a[4];p.fy=a[5];p.an=a[6];p.lunge=a[7];p.dive=a[8]?Object.assign({vx:0,vy:0},a[8]):null;p.cd=a[9];
     if(a[11]!==undefined){p.jz=a[11];p.jv=0;p.air=a[12]?{k:a[12],t:S.t-(a[13]||0)}:null;p.bk=a[14]||0}
   });
 }
@@ -6081,7 +6082,8 @@ const INSTR=[
  ['MANAGER CAREER (10.0)','Competitions > Manager Career: pick a club and play whole league seasons. You earn budget for each result (win 3, draw 1, plus 1 for scoring three). Spend 2 to train a player (his weakest skill goes up one, twice per season each) and 5 to sign a star in the transfer window (open at the start of the season and at mid-season); sell a player for 3. Between seasons the young improve and veterans decline or retire. The board sets a target position that tightens every year. Switch it off with Options > Manager Career.'],
  ['HALL OF FAME AND HISTORY (10.0)','Records and Extras > Hall of Fame keeps your personal bests: biggest win, fastest goal, longest unbeaten run, longest-range goal, most goals in a match, hat-tricks, tutorial stars, achievements and stickers. Match History keeps the last 40 matches with scorers and a written match story, also shown on the full-time screen. Options: Match Story and History, Hall of Fame Records.'],
  ['CLUB CREATOR AND FORMATIONS (10.0)','Team and Players > Club Creator: pick any club slot, name it, make a badge from up to three letters in four styles, roll random kit colours or a random squad with 1980s shirt numbers, then fine-tune in the editors. Tactics Board > Formation Library: save a formation into three slots, load it onto either team, mirror it left to right or copy team 1 to team 2.'],
- ['NEW IN 10.66','CROWD MIX: quieter and less constant, the goal roar plays clean over a ducked crowd. KEEPER PROTECTION: harassing a keeper who holds the ball for more than 1 second is now a foul (with a HANDS OFF warning). GRASS TEXTURE: blades and clumps on the isometric pitch.'],
+ ['NEW IN 10.67','KEEPER HARASSMENT: a keeper who holds the ball is now pinned while an opponent crowds him, so the foul after 1 second really happens, and the keeper himself takes the free kick. Also fixed a rare crash-to-NaN where a player froze after an instant replay.'],
+['NEW IN 10.66','CROWD MIX: quieter and less constant, the goal roar plays clean over a ducked crowd. KEEPER PROTECTION: harassing a keeper who holds the ball for more than 1 second is now a foul (with a HANDS OFF warning). GRASS TEXTURE: blades and clumps on the isometric pitch.'],
 ['NEW IN 10.65','OFFSIDE REVIEW: the game pauses and rewinds to the moment of the pass, showing passer, offender and the line. TUNNEL is now isometric on the real pitch. KEEPERS no longer catch far-away balls. LOUDER GOAL ROAR plus two new goal clips, punchier crowd mix with bass, drum fills and less repetition.'],
 ['NEW IN 10.64','OFFSIDE FIXED: the yellow line now shows where the offside line really was when the ball was played (second-last defender, ball or halfway), the free kick is taken from where the offender stood at that moment, and the attacker\'s 2-unit tolerance is gone - level is onside. FREE KICKS: teammates no longer run beyond the defenders - they wait just behind the offside line and look for open space, ready for a pass or header. BALL BOYS are drawn behind or in front of players by depth, no longer always in front. STANDS BAND: drum grooves (bass drum, toms, board stomps) with rhythmic hand claps, mixed with slices of all your crowd samples, play after chants, after goals and now and then when the crowd is up; a rotating bed of real crowd clips runs under the match.'],
  ['NEW IN 10.63','LOWER ARMS: running players no longer raise their hands too high; the hands now swing at chest height.'],
@@ -11650,7 +11652,7 @@ function buildMenu(m){
   case'about':
     sp.title='ABOUT KICKOFF 6128';sp.w=330;
     sp.lines=['AN ORIGINAL FIVE-A-SIDE FOOTBALL GAME','A TRIBUTE TO MATCH DAY II','AND THE 8-BIT CLASSICS OF THE AMSTRAD CPC','',
-      'VERSION 10.66','ONE FILE. NO ASSETS. PURE CANVAS.','','CREATED BY M. SOFOPOULOS','MSOFOPOULOS@GMAIL.COM','BUILT WITH CLAUDE','',
+      'VERSION 10.67','ONE FILE. NO ASSETS. PURE CANVAS.','','CREATED BY M. SOFOPOULOS','MSOFOPOULOS@GMAIL.COM','BUILT WITH CLAUDE','',
       'CLUB NAMES ARE USED FOR FUN ONLY','AND ARE NOT AFFILIATED OR OFFICIAL'].concat(ERRL?[''].concat(wrapTxt('LAST ERROR: '+ERRL,46)):[]);
     I.push({k:'act',label:'THE 10.0 STORY',fn:()=>goMenu('ten')});
     I.push({k:'act',label:'BACK',fn:back});
@@ -12130,7 +12132,7 @@ let instEv=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e});
 addEventListener('appinstalled',()=>{instEv=null});
 try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{})})}catch(e){}
-const APPV='10.66';
+const APPV='10.67';
 const UPD={nw:'',st:'',ck:0};
 function updNewer(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<4;i++){const p=x[i]||0,q=y[i]||0;if(p!==q)return p>q}return false}
 async function updCheck(manual){
