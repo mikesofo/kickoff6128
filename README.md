@@ -34,6 +34,13 @@ Kickoff 6128 is an original tribute to *Match Day II* on the Amstrad CPC. It use
 
 ## Release notes
 
+### 10.69
+
+- CHOOSE HAPPENING in the pause menu: start any surprise on demand (intruders, flares, bottles, stand flares, wave, floodlight failure, dark, fog, gust, storm, pitch inspection).
+- Dropped ball restart (Law 8) with referee animation after incidents that stop play; inside the area it goes to the goalkeeper.
+- Derby incidents are rarer; the PASOK fan appears more often.
+- CLOSED DOORS stadium option (empty stands, no crowd sound) and league/career sanction after two home games in a row with flares or bottles.
+
 ### 10.68
 
 - Loading a saved match no longer leaves some players in slow motion (stale timers are cleared).
