@@ -34,6 +34,13 @@ Kickoff 6128 is an original tribute to *Match Day II* on the Amstrad CPC. It use
 
 ## Release notes
 
+### 10.73
+
+- Handshakes: players step in and shake hands naturally (bent elbow, chest height, gentle pump), in the walk-out and at full time.
+- Keeper free kick: a human player can now take the free kick won by a harassed keeper (the keeper dived instead of kicking).
+- Sound: the crowd bed uses long overlapping slices of the real crowd mixed with a drifting synth murmur, plus random crowd moments and varied goal roars.
+- Aim aid: shooting assist is weaker on MEDIUM and much weaker on HIGH.
+
 ### 10.72
 
 - Menu hint line: a short description under the highlighted entry in the main, pause and options menus (about 300 entries). Can be switched off in the options.
