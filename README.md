@@ -34,6 +34,27 @@ Kickoff 6128 is an original tribute to *Match Day II* on the Amstrad CPC. It use
 
 ## Release notes
 
+### 10.72
+
+- Menu hint line: a short description under the highlighted entry in the main, pause and options menus (about 300 entries). Can be switched off in the options.
+
+### 10.71
+
+- Menus tidied: shorter main menu with a HELP AND ABOUT page, pause menu with TEAM MANAGEMENT and a single ZOOM, duplicate entries removed.
+- The big gameplay options page is split into Match Rules, Referee and Discipline, Ball and Shooting, Keepers, Players and Stamina, Drama and Surprises.
+- Referee card in the pause menu, plus a Referee Strictness option.
+- Home pitch preparation option: watered (fast), long grass (slow) or the home club decides.
+- Weather-aware computer play: more long balls and long shots in rain, fewer lobs in wind and snow.
+- Club fines for thrown objects and stand flares in league games, with a running total.
+- Separate settings per mode option.
+
+### 10.70
+
+- Referee personality: lenient, balanced or strict, shown on the pre-match screen; affects fouls given, cards and missed fouls.
+- Wet pitch: the ball skids and speeds up off the grass, with water spray.
+- Closed doors: kicks, whistles and shouts echo around the empty stadium.
+- Fix: dropped ball no longer breaks when rain is on the camera lens.
+
 ### 10.69
 
 - CHOOSE HAPPENING in the pause menu: start any surprise on demand (intruders, flares, bottles, stand flares, wave, floodlight failure, dark, fog, gust, storm, pitch inspection).
