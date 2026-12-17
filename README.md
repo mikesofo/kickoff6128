@@ -34,6 +34,14 @@ Kickoff 6128 is an original tribute to *Match Day II* on the Amstrad CPC. It use
 
 ## Release notes
 
+### 10.74
+- BOTTLES come only from the fans of the LOSING team (away fans in the away block; fines go to the throwing club).
+- REFEREE BANNERS: bad decisions bring banners and a chant (REF OUT, WHO PAID THE REF?, plus Greek insults).
+- STADIUM ACOUSTICS differ per ground; WHISTLES vary (short for fouls and offside, long for penalties, triple for cards, pitch follows referee strictness); CROWD MEMORY: a chant sometimes comes back later from the terrace.
+- KEEPER VOLLEYS: keepers sometimes drop the ball and volley it long to an attacker.
+- WIND: AI corners and free kicks now allow for strong wind.
+- DUMMY RUNS over free kicks, and MANAGER GESTURES (waving the team on, calming it down) give small momentum nudges.
+
 ### 10.73
 
 - Handshakes: players step in and shake hands naturally (bent elbow, chest height, gentle pump), in the walk-out and at full time.

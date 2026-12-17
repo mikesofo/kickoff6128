@@ -1045,7 +1045,7 @@ function hapList(){
   for(const k of[1,2,3,4,5,6])L.push([INV[k].name+(k===6?' (TWO)':' ON THE PITCH'),()=>invSpawn(k)||(S.msg='ONE INTRUDER AT A TIME',S.msgT=80)]);
   if(!S.empty){
     L.push(['FLARES THROWN ON THE PITCH',()=>{if(!S.thr)thrStart('f')}]);
-    L.push(['BOTTLES THROWN ON THE PITCH',()=>{if(!S.thr)thrStart('b')}]);
+    L.push(['BOTTLES THROWN ON THE PITCH',()=>{if(!S.thr&&!thrStart('b'))thrStart('b',1)}]);
     L.push(['FLARES LIT IN THE STANDS',()=>pyroStart()]);
     L.push(['STADIUM WAVE',()=>{if(!S.wave){S.wave={x:-30,laps:3};say('THE FANS START A WAVE')}}]);
   }
@@ -1062,17 +1062,35 @@ function hapTick(){
   if(S.mode!=='play'||S.paused||S.menu.length||S.replay||S.warp||S.sp||S.pause>0||S.after||S.dbl||!hapOk())return;
   S.hapQ=null;try{f()}catch(e){}
 }
-function thrStart(kind){
-  S.thrN=(S.thrN||0)+1;
-  const n=kind==='f'?3+((Math.random()*3)|0):3+((Math.random()*4)|0),T=S.thr={k:kind,t:0,it:[],st:[],sx:0,ph:0},cols=['#ff3b2e','#ff8a1f','#ff2e7a','#ffffff'];
+/* v10.74 bottles come only from the supporters of the TRAILING team: the away block for a losing visitor, the rest of the stand for a losing home side */
+function thrWho(){
+  const lh=S.hm>=0&&M.teams?M.teams.indexOf(S.hm):-1,lo=S.score[0]===S.score[1]?(lh>=0?lh:0):(S.score[0]<S.score[1]?0:1);
+  return{lo,home:lh<0||lo===lh};
+}
+function thrInBlock(sx,sh){const A0=AW0(),wx=sx+sh;return wx>=A0-12&&wx<A0+152}
+function thrStart(kind,force){
+  const who=kind==='b'?thrWho():null,sh=Math.round((typeof cam==='number'?cam:0)*CRF);
+  if(who&&!who.home&&!S.awk&&!force)return false;
+  const n=kind==='f'?3+((Math.random()*3)|0):3+((Math.random()*4)|0),cols=['#ff3b2e','#ff8a1f','#ff2e7a','#ffffff'],its=[];
   for(let i=0;i<n;i++){
-    const y1=rnd(Y0+5,Y0+44);let x1=clamp((ball&&isFinite(ball.x)?ball.x:CX)+rnd(-95,95),X0+34,X1-34);
-    for(let a=0;a<18;a++){const xx=rnd(X0+34,X1-34),pp=P(xx,y1,0);if(pp[0]>34&&pp[0]<W-34){x1=xx;break}}
-    T.it.push({k:kind,x0:clamp(x1+rnd(-70,70),X0-10,X1+10),y0:Y0-18,x1,y1,d:46+((Math.random()*22)|0),l:i*13,x:x1,y:y1,z:0,on:0,gone:0,rot:Math.random()*6.28,c:cols[i%3]});
+    const y1=rnd(Y0+5,Y0+44);let x1=clamp((ball&&isFinite(ball.x)?ball.x:CX)+rnd(-95,95),X0+34,X1-34),x0=null;
+    if(kind==='b'&&!TDV()&&S.awk&&!force){
+      /* pick an origin whose stand position lies in the right section, and a landing spot just in front of it */
+      for(let a=0;a<60&&x0===null;a++){const xx=rnd(X0+20,X1-20),o=P(xx,Y0-18,0),l=P(clamp(xx+rnd(-30,30),X0+10,X1-10),y1,0),ib=thrInBlock(o[0],sh);
+        if(l[0]>30&&l[0]<W-30&&o[0]>0&&o[0]<W&&ib===!who.home){x0=xx;x1=clamp(xx+rnd(-30,30),X0+10,X1-10)}}
+      if(x0===null){if(!who.home)return false;}
+    }
+    if(x0===null){
+      for(let a=0;a<18;a++){const xx=rnd(X0+34,X1-34),pp=P(xx,y1,0);if(pp[0]>34&&pp[0]<W-34){x1=xx;break}}
+      x0=clamp(x1+rnd(-70,70),X0-10,X1+10);
+    }
+    its.push({k:kind,x0,y0:Y0-18,x1,y1,d:46+((Math.random()*22)|0),l:i*13,x:x1,y:y1,z:0,on:0,gone:0,rot:Math.random()*6.28,c:cols[i%3]});
   }
+  S.thrN=(S.thrN||0)+1;if(kind==='b'){if(who.home)S.thrNh=(S.thrNh|0)+1;else S.thrNa=(S.thrNa|0)+1}else S.thrNh=(S.thrNh|0)+1;
+  const T=S.thr={k:kind,t:0,it:its,st:[],sx:0,ph:0,who:who&&who.lo};
   if(kind==='f'){S.msg='FLARES THROWN FROM THE STANDS!';say('FLARES ARE BEING THROWN ONTO THE PITCH!','ΑΝΑΒΟΥΝ ΦΩΤΟΒΟΛΙΔΕΣ ΚΑΙ ΤΙΣ ΠΕΤΑΝΕ ΣΤΟ ΓΗΠΕΔΟ!')}
-  else{S.msg='BOTTLES THROWN ONTO THE PITCH!';say('BOTTLES ARE COMING ONTO THE PITCH FROM ANGRY SUPPORTERS','ΜΠΟΥΚΑΛΙΑ ΠΕΦΤΟΥΝ ΣΤΟ ΓΗΠΕΔΟ ΑΠΟ ΤΟΥΣ ΟΡΓΙΣΜΕΝΟΥΣ ΟΠΑΔΟΥΣ')}
-  S.msgT=130;beep(300,.12,'sawtooth',.04);
+  else{const wc=T.who!=null&&M.teams?tnm(T.who):'';S.msg='BOTTLES THROWN ONTO THE PITCH!';say('BOTTLES ARE COMING ONTO THE PITCH FROM ANGRY '+(wc?wc+' ':'')+'SUPPORTERS','ΜΠΟΥΚΑΛΙΑ ΠΕΦΤΟΥΝ ΣΤΟ ΓΗΠΕΔΟ ΑΠΟ ΤΟΥΣ ΟΡΓΙΣΜΕΝΟΥΣ ΟΠΑΔΟΥΣ')}
+  S.msgT=130;beep(300,.12,'sawtooth',.04);return true;
 }
 function thrFinish(){
   const T=S.thr;S.thr=null;
@@ -1093,7 +1111,7 @@ function thrStep(){
       }
     }
     if(S.thrAt.length&&now>=S.thrAt[0]){S.thrAt.shift();thrStart('f');return}
-    if(O.thb&&S.thrBn<2&&now>=S.thrBl+S.halfLen*.3&&Math.abs(S.score[0]-S.score[1])>=3&&Math.random()<.0015){S.thrBn++;S.thrBl=now;thrStart('b')}
+    if(O.thb&&S.thrBn<2&&now>=S.thrBl+S.halfLen*.3&&Math.abs(S.score[0]-S.score[1])>=3&&Math.random()<.0015){if(thrStart('b')){S.thrBn++;S.thrBl=now}}
     return;
   }
   T.t++;
@@ -1217,7 +1235,13 @@ function motm(t){
   for(const k in S.st.pts){const r=S.st.pts[k];if((t==null||r.t===t)&&(!b||r.v>b.v))b=r}
   return b&&b.v>0?b:null;
 }
-function whistle(){try{S.whT=S.t}catch(e){}beep(2500,.16,'square',.03);setTimeout(()=>beep(2750,.28,'square',.03),140)}
+function whistle(k){try{S.whT=S.t}catch(e){}
+  const rs=S.rs|0,p=rs===2?1.08:rs===0?.94:1,j=1+(Math.random()-.5)*.04;
+  if(k==='p'){beep(2450*p*j,.2,'square',.03);setTimeout(()=>beep(2650*p*j,.75,'square',.032),180)}
+  else if(k==='c'){beep(2700*p*j,.12,'square',.03);setTimeout(()=>beep(2700*p*j,.12,'square',.03),150);setTimeout(()=>beep(2900*p*j,.34,'square',.03),300)}
+  else if(k==='s'){beep(2800*p*j,.13,'square',.028)}
+  else{beep(2500*p*j,.16,'square',.03);setTimeout(()=>beep(2750*p*j,.28,'square',.03),140)}
+}
 
 function updateHum(){
   S.hum=[false,false];
@@ -1350,7 +1374,7 @@ function callOffside(q,ph){
   const o0=S.off,pp=o0&&o0.pos&&o0.pos.get(q),lnx=o0&&o0.line!=null?o0.line:q.x;
   if(ph)ctv('OFFSIDE GIVEN WRONGLY - '+cn(q.tm),-.8);
   if(!ph&&!S.tr&&!S.pso&&!S.demo&&Math.random()<mfv(rqMiss(0),teamOf(q.tm),.12)){
-    S.off=null;S.rmN=(S.rmN|0)+1;S.rmist={k:'OFFSIDE',tm:q.tm,t:S.t};ctv('OFFSIDE MISSED - '+cn(q.tm),-.8);S.msg='PLAY ON';S.msgT=50;
+    S.off=null;S.rmN=(S.rmN|0)+1;S.rmist={k:'OFFSIDE',tm:q.tm,t:S.t};banReact('ref',2);refChant();ctv('OFFSIDE MISSED - '+cn(q.tm),-.8);S.msg='PLAY ON';S.msgT=50;
     say(pick(['THE FLAG STAYS DOWN - WAS THAT OFFSIDE?','NO FLAG! THE DEFENDERS ARE FURIOUS','THE LINESMAN HAS MISSED IT']));return;
   }
   if(S.st)S.st.offsides[teamOf(q.tm)]++;
@@ -1359,7 +1383,7 @@ function callOffside(q,ph){
   S.off=null;
   {const dd=q.tm^1;if(S.sprT&&S.sprT[dd]!=null&&S.t-S.sprT[dd]<220&&!S.sprF[dd]&&!S.demo&&!S.tr)setTimeout(()=>say(pick(['THE TRAP WORKS - CAUGHT OFFSIDE!','CAUGHT IN THE OFFSIDE TRAP!','THE DEFENCE STEPPED UP AND HE WAS CAUGHT'])),400)}
   startSet('FREE',q.tm^1,clamp(pp?pp[0]:q.x,X0+6,X1-6),clamp(pp?pp[1]:q.y,Y0+4,Y1-4));
-  S.offv={x:clamp(lnx,X0+2,X1-2),until:S.t+(fr?250:150)};S.msg='OFFSIDE';S.msgT=70;S.pause=fr?230:130;if(fr)S.offFr=fr;whistle();sr.textContent='Offside';say('FLAG UP - OFFSIDE');
+  S.offv={x:clamp(lnx,X0+2,X1-2),until:S.t+(fr?250:150)};S.msg='OFFSIDE';S.msgT=70;S.pause=fr?230:130;if(fr)S.offFr=fr;whistle('s');sr.textContent='Offside';say('FLAG UP - OFFSIDE');
 }
 function fallStep(){
   for(const p of players){
@@ -1656,7 +1680,15 @@ function gkPassTo(hk,q){
   S.pf=1;kickBall(hk,v[0],v[1],(v0-1.3)/3.7,0,false);beep(330,.05,'triangle',.04);
 }
 function gkErr(hk,vx,vy){if(!O.gka)return[vx,vy];const r=hk.rt?hk.rt.gk:3,e=rnd(-1,1)*Math.max(.01,(5.2-r)*.05)*(1-.85*gkAid(hk)),c=Math.cos(e),sn=Math.sin(e);return[vx*c-vy*sn,vx*sn+vy*c]}
+function gkVolley(hk,q){
+  const d0=dist(hk,q),lead=clamp(q.vx*20,-20,20),leady=clamp(q.vy*20,-20,20);
+  const v=gkErr(hk,q.x+lead-hk.x,q.y+leady-hk.y);S.pf=1;hk.volK=S.t;hk.cd=24;
+  kickBall(hk,v[0],v[1],Math.min(1,lobPower(d0)*1.04),0,true);
+  if(!S.demo)say(pick(['THE KEEPER VOLLEYS IT FORWARD!','A HUGE VOLLEY FROM THE GOALKEEPER','HE DROPS IT AND HITS IT ON THE VOLLEY - TOWARDS HIS STRIKER']));
+  beep(190,.09,'triangle',.07);
+}
 function gkDistribute(hk,ax,ay,mode){
+  if(hk.volP){const vp=hk.volP;hk.volP=null;if(S.t-vp.t<45&&vp.q&&!S.sp){gkVolley(hk,vp.q);return vp.q}}
   if(gafKick(hk,mode))return null;
   const dr=hk.tm?-1:1,aimed=!!(ax||ay),stl=gkSty(hk),aid=aimed?0:gkAid(hk);let press=0;for(const o of players)if(o.tm!==hk.tm&&!o.gk&&Math.hypot(o.x-hk.x,o.y-hk.y)<75)press++;
   let best=null,bs=-1e9,bmd=99;
@@ -1685,6 +1717,11 @@ function gkDistribute(hk,ax,ay,mode){
     S.pf=1;kickBall(hk,v[0],v[1],lobPower(Math.hypot(tgx-hk.x,tgy-hk.y)),0,true);return null;
   }
   if(mode===1&&!S.tr&&!S.pso&&!S.demo&&Math.random()<.3)say(d0>105?pick(['A LONG GOAL KICK UP THE PITCH','THE KEEPER HITS IT LONG']):pick(['SHORT GOAL KICK - THEY WANT TO PLAY OUT FROM THE BACK','THE KEEPER ROLLS IT TO HIS DEFENDER']));
+  if(d0>105&&!aimed&&mode<2&&!S.tr&&!S.pso&&!HU.some(h=>h.ctrl===hk)&&Math.random()<.17){
+    const dr2=hk.tm?-1:1;let vq=null,vs=-1e9;
+    for(const q of players){if(q.tm!==hk.tm||q.gk||q.ref)continue;const fw=(q.x-hk.x)*dr2;if(fw<110)continue;let md=60;for(const o of players)if(o.tm!==hk.tm&&!o.gk&&!o.ref)md=Math.min(md,Math.hypot(o.x-q.x,o.y-q.y));const sc=md*1.4+fw*.15;if(sc>vs){vs=sc;vq=q}}
+    if(vq&&vs>40){hk.volP={t:S.t,q:vq,n:16};hk.hold=16;return vq}
+  }
   if(d0>105){
     const lead=clamp(best.vx*20,-20,20),leady=clamp(best.vy*20,-20,20);
     {const v=gkErr(hk,best.x+lead-hk.x,best.y+leady-hk.y);S.pf=1;kickBall(hk,v[0],v[1],lobPower(d0),0,true)}
@@ -2019,7 +2056,7 @@ function refTemp(){
 function dspOn(t){return !!(O.dsp&&!S.tr&&!S.pso&&!S.demo&&S.mode==='play'&&S.halfLen>0&&S.half>=1&&matchMin()>=(S.dc?86:84)&&S.score[t]<S.score[1-t]&&S.score[1-t]-S.score[t]<=2)}
 function foul(p,v,ph,col){
   if(!ph&&!S.tr&&!S.pso&&!S.demo&&Math.random()<mfv(rqMiss(1),teamOf(p.tm),.1)*(S.rs===0?1.5:S.rs===2?.6:1)){
-    S.rmN=(S.rmN|0)+1;S.rmist={k:'FOUL',tm:p.tm,t:S.t};ctv('FOUL NOT GIVEN - '+cn(v.tm),-.6);
+    S.rmN=(S.rmN|0)+1;S.rmist={k:'FOUL',tm:p.tm,t:S.t};banReact('ref',2);refChant();ctv('FOUL NOT GIVEN - '+cn(v.tm),-.6);
     v.dive={t:0,dur:12,vx:0,vy:0,dir:Math.random()<.5?1:-1};v.fall=60;v.cd=60;v.vx=0;v.vy=0;
     mgrDissent(teamOf(v.tm),.3);S.msg='PLAY ON';S.msgT=50;if(S.hm>=0&&teamOf(v.tm)===0)S.cr=Math.max(0,(S.cr||0)-.15);
     say(pick(['NO WHISTLE! THE REFEREE WAVES PLAY ON','THAT LOOKED LIKE A FOUL - NOTHING GIVEN','THE REFEREE IS HAVING NONE OF IT']));return;
@@ -2174,6 +2211,7 @@ function mgrTick(){
     if(S.mode==='play'&&!b.sht&&(S.t+t*410)%1100===0){
       const pl=planOf(t),sy=styOf(t);
       mgrShout(t,pl===1?'SEE IT OUT!':pl===2?'ALL OUT! GO!':sy===1?'PRESS HIGH!':sy===2?'COUNTER!':sy===3?'HOLD THE LINE!':'KEEP YOUR SHAPE!',false);
+      b.an+=2.2;{const ts=sideOf(t),df=S.score[teamOf(ts)]-S.score[1-teamOf(ts)];if(pl===2||(df<0&&matchMin()>=60)){momAdd(ts,.035);if(Math.random()<.4)say(pick(['THE MANAGER WAVES HIS PLAYERS FORWARD','THE MANAGER GESTURES - MORE URGENCY PLEASE']))}else if(df>0&&matchMin()>=70){momAdd(ts,-.015);if(Math.random()<.3)say('THE MANAGER PATS THE AIR - CALM DOWN, KEEP THE BALL')}}
     }
   }
 }
@@ -2461,7 +2499,7 @@ function foulCommit(p,v,card,inBox){
   if(inBox)startSet('PEN',att,gl,CY,v);else startSet('FREE',att,clamp(v.x,X0+6,X1-6),clamp(v.y,Y0+4,Y1-4),v);
   v.dive={t:0,dur:12,vx:0,vy:0,dir:Math.random()<.5?1:-1};v.fall=85;v.cd=85;v.vx=0;v.vy=0;
   S.msg='FOUL - '+(card===2?'RED CARD':yc?'YELLOW CARD':inBox?'PENALTY':'FREE KICK');S.msgT=card===2?100:70;S.pause=card===2?100:70;
-  whistle();S.rsig={k:inBox?1:2,t:0,d:v.tm?-1:1};
+  whistle(card?'c':inBox?'p':'s');S.rsig={k:inBox?1:2,t:0,d:v.tm?-1:1};
   sr.textContent=S.msg;
   if(!foulMem(p,card))say(card===2?'OFF HE GOES! '+tn(p.tm)+' DOWN A MAN':yc?'YELLOW CARD - THE REF MEANS BUSINESS':inBox?'PENALTY! A HUGE MOMENT':pick(['FREE KICK IN A DANGEROUS POSITION','THE WHISTLE GOES - FOUL','A CLUMSY CHALLENGE']));
   if(card===2)sendOff(p);
@@ -2479,7 +2517,7 @@ function tkReplay(buf,x,y,k){
   S.msg='';S.msgT=0;S.conf=[];return true;
 }
 function sendOff(p){
-  const team=teamOf(p.tm);banReact('red',2);
+  const team=teamOf(p.tm);banReact('red',2);banReact('ref',1);
   if(O.cpa&&O.cap&&O.cap[team]&&!S.tr&&!S.pso&&!S.demo&&capOf(team)===p){momAdd(sideOf(team),-.2);say('THE CAPTAIN '+pname(p)+' IS GONE - THE TEAM HAS LOST ITS LEADER')}
   S.red.push({team,i:p.i});pt(p,-3);
   if(!S.demo&&!S.tr){const wk=Object.assign({},p,{vx:0,vy:0,lunge:0,dive:null,hold:0,cd:0,fall:0});(S.offW=S.offW||[]).push({p:wk,t:0});if(S.card&&S.card.p===p){S.card.p=wk;S.card.t=Math.max(S.card.t,200)}}
@@ -2659,17 +2697,27 @@ function aiSet(sp){
     if(rt===2){const q=players.filter(o=>o.tm===tm&&!o.gk&&o!==p).sort((a,b)=>dist(a,p)-dist(b,p))[0];if(q){doPass(p,q.x-p.x,q.y-p.y);say('SHORT CORNER ROUTINE');S.scx={p:q,t:44};return}}
     let tx=gl-dA*rnd(14,30),ty=CY+rnd(-20,20);
     if(rt===0){tx=gl-dA*10;ty=CY+sg*9}else if(rt===1){tx=gl-dA*12;ty=CY-sg*9}else if(rt===3){tx=gl-dA*34;ty=CY+rnd(-6,6)}
-    S.pf=1;kickBall(p,tx-p.x,ty-p.y,lobPower(Math.hypot(tx-p.x,ty-p.y)),CSW*sg*dA*.013*(Math.random()<.65?1:-1)+rnd(-.002,.002),true);
+    const cpw=lobPower(Math.hypot(tx-p.x,ty-p.y)),csp=CSW*sg*dA*.013*(Math.random()<.65?1:-1)+rnd(-.002,.002),cw=wcomp(p,tx,ty,cpw,csp);if(S.wmax>.9&&!S.demo&&Math.random()<.5)say(pick(['THE WIND WILL PLAY A PART IN THIS DELIVERY','HE HAS TO ALLOW FOR THE WIND']));S.pf=1;kickBall(p,cw[0],cw[1],cpw,csp,true);
   }else if(sp.kind==='FREE'){
     const dg=Math.abs(gl-p.x),rt=spRoutine(sp);
     if(rt===1){const q=players.filter(o=>o.tm===tm&&!o.gk&&o!==p).sort((a,b)=>dist(a,p)-dist(b,p))[0];if(q){doPass(p,q.x-p.x,q.y-p.y);return}}
-    if(rt===2&&dg<190){const tx=gl-dA*30,ty=CY+rnd(-14,14);S.pf=1;kickBall(p,tx-p.x,ty-p.y,lobPower(Math.hypot(tx-p.x,ty-p.y)),0,true);return}
+    if(rt===2&&dg<190){const tx=gl-dA*30,ty=CY+rnd(-14,14),fpw=lobPower(Math.hypot(tx-p.x,ty-p.y)),fw=wcomp(p,tx,ty,fpw,0);S.pf=1;kickBall(p,fw[0],fw[1],fpw,0,true);return}
+    if(!sp.dm&&dg>45&&dg<125&&!S.tr&&!S.pso&&!S.demo&&Math.random()<.14){
+      const q=players.filter(o=>o.tm===tm&&!o.gk&&!o.ref&&o!==p).sort((a,b)=>dist(a,p)-dist(b,p))[0];
+      if(q){sp.dm=1;sp.t=Math.max(sp.t-34,40);q.runTo={x:ball.x+dA*1.5,y:ball.y,t:30,dm:1};say(pick(['A DUMMY RUN OVER THE BALL - THE TAKER WILL SHOOT','TWO MEN OVER THE BALL - IS IT A ROUTINE?']));return}
+    }
     if(dg<112&&Math.random()<.75){const wl=S.wallOn&&Math.random()<.5;kickBall(p,gl-p.x,CY+rnd(-17,17)-p.y,wl?.78:.85,wl?rnd(-.03,.03):rnd(-.012,.012),wl||Math.random()<.2)}
     else{const q=passTarget(p,dA,0)||passTarget(p,dA,rnd(-.8,.8));if(q)doPass(p,q.x-p.x,q.y-p.y);else kickBall(p,dA,rnd(-.5,.5),.7,0,true)}
   }else{
     if(sp.kind==='PEN'){if(sp.pst==null){const r=Math.random();sp.pst=r<.68?0:r<.8?1:r<.93?2:3}S.penSt=sp.pst}
     kickBall(p,gl-p.x,CY+(Math.random()<.5?-1:1)*(S.pso&&sp.kind==='PEN'&&S.pso.mgS&&Math.random()<S.pso.mgS*.5?rnd(GH+2,GH+9):rnd(8,18))-p.y,.86+rnd(0,.14),0,false);
   }
+}
+function wcomp(p,tx,ty,pw,sp){
+  if(!(S.wmax>.9)||S.tr)return[tx-p.x,ty-p.y];
+  try{const sk=1-.35*(S.diff===0?1:0);let dx=tx-p.x,dy=ty-p.y;
+    for(let i=0;i<2;i++){const r=simKick(p,dx,dy,pw,sp,true);if(!r||!r.pts.length)break;dx+=(tx-r.x)*sk;dy+=(ty-r.y)*sk}
+    return[dx,dy]}catch(e){return[tx-p.x,ty-p.y]}
 }
 function setPieceStep(){
   const sp=S.sp;if(!sp)return;
@@ -3146,7 +3194,7 @@ function aiMove(p){
     const f=S.og.from,dr=p.tm?-1:1,tx=clamp(f.x+dr*34+f.vx*14,X0+6,X1-6),ty=clamp(f.y+f.vy*14,Y0+6,Y1-6),d=Math.hypot(tx-p.x,ty-p.y);
     S.pf=1;kickBall(p,tx-p.x,ty-p.y,clamp((clamp(1.9+d*.022,2.3,4.8)-1.3)/3.7,.2,1),0,false);tuEv('onetwo2');S.og=null;p.th=30;return;
   }
-  if(p.runTo&&p.runTo.t>0&&!S.sp){
+  if(p.runTo&&p.runTo.t>0&&(!S.sp||p.runTo.dm)){
     p.runTo.t--;const r=p.runTo,dx=r.x-p.x,dy=r.y-p.y,d=Math.hypot(dx,dy);
     if(d>3&&dist(p,ball)>9){p.vx+=(dx/d*1.0-p.vx)*.25;p.vy+=(dy/d*1.0-p.vy)*.25;p.fx=dx/d;p.fy=dy/d;return}
     p.runTo=null;
@@ -3306,7 +3354,8 @@ function ballStep(){
     if(!(S.t-(hk.hpT||-9)<=2)){hk.pk=ball.z<1.5&&!hk.dive?1:0;hk.pkF=0}hk.hpT=S.t;hk.pkF=(hk.pkF||0)+1;
     {const pq=hk.pk?Math.min(1,hk.pkF/14):0,kx=hk.x+(hk.tm?-1:1)*(hk.pk?1.75-.5*Math.max(0,(pq-.45)/.55):3),k=hk.pk?.6:.3;ball.x+=(kx-ball.x)*k;ball.y+=(hk.y-ball.y)*k;
      if(hk.pk&&hk.pkF<=16){const q=hk.pkF/14;ball.z=q<.45?0:Math.min(1,(q-.45)/.55)*8.5}
-     else ball.z=hk.pk?8.5:(O.gkt&&ball.z>.4?ball.z*.7:0)}ball.vx=0;ball.vy=0;ball.vz=0;ball.sp=0;S.owner=hk;
+     else ball.z=hk.pk?8.5:(O.gkt&&ball.z>.4?ball.z*.7:0);
+     if(hk.volP&&S.t-hk.volP.t<45){const u=Math.min(1,1-Math.max(0,hk.hold)/hk.volP.n);ball.z=Math.max(1.2,8.5*(1-Math.min(1,u*1.2)));ball.x+=(hk.x+(hk.tm?-1:1)*(4+3*u)-ball.x)*.6}}ball.vx=0;ball.vy=0;ball.vz=0;ball.sp=0;S.owner=hk;
     if(hk.hold<=0){
       const h=HU.find(q=>q.ctrl===hk);
       const gkf=S.gkF?1:0;S.gkF=0;if(h&&(h.ix||h.iy))gkDistribute(hk,h.ix,h.iy,gkf);else gkDistribute(hk,0,0,gkf);
@@ -4297,12 +4346,14 @@ function crowdBump(v){
   S.cr=Math.min(1,(S.cr||0)+v)}
 /* ---- stadium chants: a crowd of detuned voices through vowel formants, with room reverb ---- */
 const VOWL={a:[730,1090,2440],o:[570,840,2410],e:[530,1840,2480],u:[300,870,2240],i:[270,2290,3010]};
+const ACO=[{len:1.9,dec:2.7,lp:.45,g:.55},{len:2.6,dec:2.2,lp:.38,g:.62},{len:1.3,dec:3.4,lp:.55,g:.45},{len:.8,dec:4.2,lp:.3,g:.28}];
 function stadRev(ctx,dest){
-  if(ctx._rv)return ctx._rv;
-  const n=Math.floor(ctx.sampleRate*1.9),b=ctx.createBuffer(2,n,ctx.sampleRate);
-  for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);let lp=0;for(let i=0;i<n;i++){const e=Math.pow(1-i/n,2.7);lp+=((Math.random()*2-1)*e-lp)*.45;d[i]=lp}}
-  const cv=ctx.createConvolver();cv.buffer=b;const rg=ctx.createGain();rg.gain.value=.55;cv.connect(rg);rg.connect(dest);
-  ctx._rv=cv;return cv;
+  const sk=S.stad|0;
+  if(ctx._rv&&ctx._rvS===sk)return ctx._rv;
+  const A=ACO[sk]||ACO[0],n=Math.floor(ctx.sampleRate*A.len),b=ctx.createBuffer(2,n,ctx.sampleRate);
+  for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);let lp=0;for(let i=0;i<n;i++){const e=Math.pow(1-i/n,A.dec);lp+=((Math.random()*2-1)*e-lp)*A.lp;d[i]=lp}}
+  const cv=ctx.createConvolver();cv.buffer=b;const rg=ctx.createGain();rg.gain.value=A.g;cv.connect(rg);rg.connect(dest);
+  ctx._rv=cv;ctx._rvS=sk;return cv;
 }
 function chantSeq(c,tp){
   const f=i=>c[i%3]/2.3,q=[];
@@ -4484,6 +4535,14 @@ function mbPick(){
   if(!P.length)P.push(n+' - '+n,'GO '+n);
   return pick(P);
 }
+function memTick(){
+  const m=S.cmem;if(!m||Date.now()<m.at)return;
+  if(S.pause||S.sp||S.after||S.empty||S.mode!=='play'||!L_VOL[O.sound]||S.hm<0||!O.chn){if(Date.now()>m.at+60000)S.cmem=null;return}
+  S.cmem=null;
+  try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const vol=L_VOL[O.sound]*CHV('vc')*.5,cr=Math.max(0,(S.cr||0)-.2);
+    if((O.chs|0)===7&&smpOn())recChant(m.tp,vol,cr,0);else chantRender(ac,CB(),ac.currentTime+.05,chantSeq(CHANT[S.hm]||CHANT[0],m.tp),vol,cr);
+    S.chantTx={t:0,tx:'(THE OLD SONG COMES BACK FROM THE TERRACE)',c:flareCol(S.hm)}}catch(e){}
+}
 function chantFx(rep){
   if(S.empty||!L_VOL[O.sound]||S.hm<0||!O.chn||anQ())return;
   const c=CHANT[S.hm]||CHANT[0],tp=rep?(S.chN|0):(S.chN=(()=>{const m=chantMood();return m>=0?m:((S.chN||0)+1)%6})());
@@ -4509,6 +4568,7 @@ function chantFx(rep){
       }catch(e){}},dur);
     }
   }
+  if(!rep&&!S.demo&&!S.tr&&Math.random()<.55)S.cmem={tp:tp,at:Date.now()+45000+Math.random()*90000};
   const nm=O.names[S.hm]||'',n=nm;
   S.chantTx={t:0,tx:['OLE OLE OLE OLE',n+'! '+n+'!',n+' - '+n+' - '+n,'GO GO GO GO',n+' - LA LA LA LA',n+'!  ...  '+n+'!'][tp],c:flareCol(S.hm)};
   if((rep|0)<((S.cr||0)>.6?2:1)&&!S.demo)setTimeout(()=>{if(S.mode==='play'&&!S.pause&&!S.sp)chantFx((rep|0)+1)},chDur(tp)+350);
@@ -5557,7 +5617,7 @@ function drawP0(p){
   const T=(s2,x2,y2,c,sz,ol)=>ops.push({t:'x',s:s2,x:x2,y:y2,c,n:true,sz,ol});
   const NUM=((O.pnm|0)===0||(O.pnm|0)===3)&&(!p.ref&&!p.stw&&!p.lin&&!p.med&&!p.mg&&p.tm<2)?String(p.num||SHIRT[p.i]||''):'',NC=numCols(k);
   const BOOT=bootCol(p),WHT='rgba(255,255,255,.3)',DRK='rgba(0,0,0,.2)',PI=Math.PI;
-  const kick=p.cd>=15&&!p.gk;
+  const volK=p.gk&&p.volK!=null&&S.t-p.volK<12,kick=p.cd>=15&&(!p.gk||volK);
   const hcg=HU.find(h=>h.ctrl===p&&h.charging&&!h.lobMode&&!p.gk);
   const tired=!!(O.tir&&p.st!=null&&p.st<.28&&A<.05&&!p.gk&&!cel&&!p.dive&&(p.jz||0)<1&&!p.ref);
   const gr=!!(p.gk&&!p.dive&&A<.4&&!cel&&Math.hypot(ball.x-p.x,ball.y-p.y)<95&&(!S.owner||S.owner.tm!==p.tm)&&!S.sp&&!S.pso);
@@ -5583,7 +5643,8 @@ function drawP0(p){
     if(p.lunge>0&&S.t%2===0)ptx(p.x-p.fx*3,p.y-p.fy*3,2,Math.random()<.5?'#8b6b3a':'#3f9a35',.5,1,1);
     if(brk>.5&&run&&S.t%3===0)ptx(p.x-p.fx*2,p.y-p.fy*2,2,'#d8c8a0',.35,.7,1);
     if(tired&&S.t%20===0)ptx(p.x,p.y,1,'#bfe8ff',.12,2.5,19)}
-  if(kick){const t=Math.min(1,(18-p.cd)/3);lg[0].fx=3+7*t;lg[0].lf=1+2*t;lg[0].th=.4;lg[1].fx=-1.2;lg[1].lf=0;lean=-.9;hdy+=.5}
+  if(kick){const t=Math.min(1,(18-p.cd)/3);lg[0].fx=3+7*t;lg[0].lf=(volK?3.5:1)+(volK?3.5:2)*t;lg[0].th=volK?.8:.4;lg[1].fx=-1.2;lg[1].lf=0;lean=volK?-1.5:-.9;hdy+=.5}
+  else if(p.gk&&p.volP&&p.hold>0&&S.t-p.volP.t<45){const u=Math.min(1,1-p.hold/p.volP.n);lg[0].fx=-5*Math.min(1,u*1.6);lg[0].lf=u>.5?(u-.5)*5:0;lg[0].th=-.5*u;lg[1].fx=-1;lean=.4*u}
   else if(hcg){const c=hcg.charge||0;lg[0].fx=-2.5-4.5*c;lg[0].lf=1.2+2.8*c;lg[0].th=-.3;lg[1].fx=1;lg[1].lf=0;lean=-.4*c;hdy+=.5}
   else if(brk>.3&&A>0&&(p.jz||0)<1.2){lg[0].fx=5.5*brk;lg[0].lf=0;lg[0].th=-.35;lg[1].fx=2*brk;lg[1].lf=0;lg[1].th=-.2}
   else if(gr){lg[0].fx=-2.3+lg[0].fx*.35;lg[0].lf=0;lg[1].fx=2.3+lg[1].fx*.35;lg[1].lf=0;lg[0].th=lg[1].th=0}
@@ -6241,6 +6302,7 @@ const INSTR=[
  ['MANAGER CAREER (10.0)','Competitions > Manager Career: pick a club and play whole league seasons. You earn budget for each result (win 3, draw 1, plus 1 for scoring three). Spend 2 to train a player (his weakest skill goes up one, twice per season each) and 5 to sign a star in the transfer window (open at the start of the season and at mid-season); sell a player for 3. Between seasons the young improve and veterans decline or retire. The board sets a target position that tightens every year. Switch it off with Options > Manager Career.'],
  ['HALL OF FAME AND HISTORY (10.0)','Records and Extras > Hall of Fame keeps your personal bests: biggest win, fastest goal, longest unbeaten run, longest-range goal, most goals in a match, hat-tricks, tutorial stars, achievements and stickers. Match History keeps the last 40 matches with scorers and a written match story, also shown on the full-time screen. Options: Match Story and History, Hall of Fame Records.'],
  ['CLUB CREATOR AND FORMATIONS (10.0)','Team and Players > Club Creator: pick any club slot, name it, make a badge from up to three letters in four styles, roll random kit colours or a random squad with 1980s shirt numbers, then fine-tune in the editors. Tactics Board > Formation Library: save a formation into three slots, load it onto either team, mirror it left to right or copy team 1 to team 2.'],
+ ['NEW IN 10.74','BOTTLES come only from the fans of the LOSING team (away fans in the away block; fines go to the throwing club). REFEREE BANNERS: bad decisions bring banners and a chant (REF OUT, WHO PAID THE REF?, plus Greek insults). STADIUM ACOUSTICS differ per ground; WHISTLES vary (short for fouls and offside, long for penalties, triple for cards, pitch follows referee strictness); CROWD MEMORY: a chant sometimes comes back later from the terrace. KEEPER VOLLEYS: keepers sometimes drop the ball and volley it long to an attacker. WIND: AI corners and free kicks now allow for strong wind. DUMMY RUNS over free kicks, and MANAGER GESTURES (waving the team on, calming it down) give small momentum nudges.'],
  ['NEW IN 10.73','HANDSHAKES: players now step in and shake hands with a bent elbow at chest height, with a gentle pump, in the walk-out and at full time. KEEPER FREE KICK: when a keeper wins a free kick after being harassed, the human player can now actually take it (the keeper used to dive instead of kicking). SOUND: the crowd bed is now made of long overlapping slices of the real crowd (different slice, speed and position each time) mixed with a drifting synthetic murmur, plus random small crowd moments (gasps, handclaps, a lone whistle, fragments of chants), and every goal roar is slightly different. AIM AID: the shooting assist is weaker on MEDIUM and much weaker on HIGH (still off on MASTER).'],
  ['NEW IN 10.72','MENU HINT LINE: a short description under the highlighted entry in the main, pause and all options menus (about 300 entries). Switch it off with MENU HINT LINE in the options.'],
  ['NEW IN 10.71','MENUS TIDIED: main menu is shorter (HELP AND ABOUT page, ONLINE MATCH moved to COMPETITIONS), the pause menu has TEAM MANAGEMENT and a single ZOOM, the 86-item gameplay options page is split into MATCH RULES, REFEREE AND DISCIPLINE, BALL AND SHOOTING, KEEPERS, PLAYERS AND STAMINA and DRAMA AND SURPRISES, and duplicate entries are gone. REFEREE CARD in the pause menu MATCH INFO. REFEREE STRICTNESS option. HOME PITCH PREPARATION option (watered = fast ball, long grass = slow ball, or the home club decides). WEATHER-AWARE COMPUTER PLAY: long balls and long shots in rain, fewer lobs in wind and snow. CLUB FINES for thrown objects and stand flares in league games, with a running total. SEPARATE SETTINGS PER MODE option (quick matches and competitions keep their own options).'],
@@ -7864,7 +7926,12 @@ function bootCol(p){
 }
 const SLOG=['MY WIFE THINKS I AM AT WORK','HI MUM!','WE CAME FOR THE PIES','OFFSIDE? I BARELY KNOW HER','PLEASE SEND SNACKS','THE REF IS WATCHING ANOTHER GAME','I PAID FOR THE WHOLE SEAT','THE KEEPER IS MY COUSIN','MY BET LOST AT HALF TIME','SORRY, I WAS AT THE BAR','WHO LET THE DOGS OUT?','I LEFT THE OVEN ON','HAVE YOU SEEN MY SEAT?','COME ON YOU... SOMEBODIES','LOUDER! I CANNOT HEAR ME','PIES, PINTS, AND PENALTIES','MY DOG PICKS THE TEAM','I CAME FOR THE TOILETS','BRING BACK THE TERRACES','THIS BANNER IS A TRIBUTE'];
 const BANC=[['#c8102e','#fff'],['#ffd400','#111'],['#1c3fa8','#fff'],['#f2f2f2','#111'],['#1f8a3b','#fff'],['#ff7a00','#111']];
-const BANR={goal:['GOOOAL! I SPILLED MY BEER','WHAT A STRIKE!','LOUDER! LOUDER!','NOW THAT IS FOOTBALL','I TOLD YOU SO!'],blow:['WE ARE NOT WORTHY','EASY EASY EASY','PLEASE STOP - THEY HAVE FAMILIES'],conc:['SACK THE KEEPER','DEFENDING IS OPTIONAL?','WAKE UP LADS!','WHO WAS MARKING HIM?'],red:['THAT WAS NEVER RED!','SEND THE REF HOME','CARD? WHAT CARD?'],dull:['WAKE ME WHEN IT STARTS','NIL NIL? I WANT MY MONEY BACK','ANYONE GOT A BOOK?'],pen:['PLEASE DO NOT MISS','I CANNOT LOOK']};
+const BANR={goal:['GOOOAL! I SPILLED MY BEER','WHAT A STRIKE!','LOUDER! LOUDER!','NOW THAT IS FOOTBALL','I TOLD YOU SO!'],blow:['WE ARE NOT WORTHY','EASY EASY EASY','PLEASE STOP - THEY HAVE FAMILIES'],conc:['SACK THE KEEPER','DEFENDING IS OPTIONAL?','WAKE UP LADS!','WHO WAS MARKING HIM?'],red:['THAT WAS NEVER RED!','SEND THE REF HOME','CARD? WHAT CARD?'],dull:['WAKE ME WHEN IT STARTS','NIL NIL? I WANT MY MONEY BACK','ANYONE GOT A BOOK?'],pen:['PLEASE DO NOT MISS','I CANNOT LOOK'],ref:['REF OUT','WHO PAID THE REF?','GET SOME GLASSES REF','ΚΟΡΑΚΙ','ΣΦΥΡΑ ΚΑΛΑ ΠΟΥΤΑΝΑΣ ΓΙΕ','ΠΟΥΛΗΜΕΝΕ ΜΙΣΘΟΦΟΡΕ','THE REF IS BLIND','ΜΙΣΘΟΦΟΡΕ','WE WANT A REAL REFEREE']};
+function refChant(){
+  try{if(!O.fx||S.tr||S.demo||S.empty)return;
+  S.chantTx={t:0,tx:pick(['ΜΙΣΘΟΦΟΡΕ!','ΚΟΡΑΚΙ! ΚΟΡΑΚΙ!','REF-E-REE... WHO PAID YOU?']),c:'#ffd24a'};
+  if(typeof booFx==='function')booFx()}catch(e){}
+}
 function banReact(k,n){
   if(!O.ban2||!O.fx||S.tr||S.demo||S.street||!S.bnr||S.banM!==M)return;
   const L=BANR[k];if(!L)return;
@@ -8758,7 +8825,7 @@ function emptyTick(){
   const vol=L_VOL[O.sound]||0;if(!vol)return;
   if(S.t>(S.esT||0)){S.esT=S.t+(260+Math.random()*520|0);if(S.owner||Math.hypot(ball.vx,ball.vy)>1.2)emptyShout(vol)}
 }
-function extraTick(){skTick();emptyTick();
+function extraTick(){skTick();emptyTick();memTick();
   if(S.mode==='play'&&!S.snSay&&(S.wea===4||S.surf===5)&&S.clock<30&&!S.demo&&!S.tr&&!S.menu.length){S.snSay=1;say(S.wea===4?'SNOW IS FALLING OVER THE STADIUM - THEY ARE PLAYING WITH THE ORANGE BALL':'THE PITCH IS FROZEN HARD - THE BALL WILL BOUNCE AND THE PLAYERS WILL SLIP')}
   pinsTick();ldTick();rvTick();scufTick();psyTick();rlTick();
   if(S.colF){const c=S.colF;S.colF=null;if(S.mode==='play'&&!S.pause&&!S.sp&&!S.replay&&players.includes(c.p)&&players.includes(c.v)){say(c.r);S.colNow=1;try{foul(c.p,c.v,false,1)}finally{S.colNow=0}}}
@@ -9098,7 +9165,7 @@ let Tcup=null,Tleague=null;
 function toMenu(stack){
   if(NET.role)netClose();S.so=null;S.soRes=null;
   if(PC&&PC.save){O.club=PC.save;PC.save=null}
-  S.hintT=0;S.pud=null;S.pw=0;S.spl=null;S.rpl=null;S.hmap=null;S.kml=[];S.plan=[0,0];S.trap=[0,0];S.ctr=null;S.spr=null;S.sprT=null;S.sprF=null;S.wallN=0;S.pstDone=0;S.pk=null;S.prevOw=null;S.chantTx=null;S.mgr=null;S.ld=null;S.fc=null;S.drk=null;S.dbkD=null;S.dbkOn=null;S.hole=null;S.gsm=null;S.shoe=null;S.bwr=0;S.stpT=0;S.dfT=0;S.rv=null;S.scuf=null;S.med=null;S.offW=null;S.crT=0;S.mgB=[0,0];S.og=null;S.prs=null;S.adv=null;S.mom=0;S.bch=null;S.lit=0;S.litF=0;S.tr=null;S.derby=null;S.red=[];S.reds=[];S.mul=[1,1];S.ban=[0,0];
+  S.hintT=0;S.pud=null;S.pw=0;S.spl=null;S.rpl=null;S.hmap=null;S.kml=[];S.plan=[0,0];S.trap=[0,0];S.ctr=null;S.spr=null;S.sprT=null;S.sprF=null;S.wallN=0;S.pstDone=0;S.pk=null;S.prevOw=null;S.chantTx=null;S.cmem=null;S.mgr=null;S.ld=null;S.fc=null;S.drk=null;S.dbkD=null;S.dbkOn=null;S.hole=null;S.gsm=null;S.shoe=null;S.bwr=0;S.stpT=0;S.dfT=0;S.rv=null;S.scuf=null;S.med=null;S.offW=null;S.crT=0;S.mgB=[0,0];S.og=null;S.prs=null;S.adv=null;S.mom=0;S.bch=null;S.lit=0;S.litF=0;S.tr=null;S.derby=null;S.red=[];S.reds=[];S.mul=[1,1];S.ban=[0,0];
   S.street=0;HU=[];S.flip=0;S.half=0;S.score=[0,0];S.clock=0;S.halfLen=1;S.mode='menu';S.paused=false;S.after=null;
   S.menu=stack;S.edit=null;S.msg='';S.msgT=0;S.pause=0;clearWeather();S.pso=null;S.penT=0;S.dog=null;
   updateHum();reset(0);
@@ -9217,7 +9284,7 @@ function beginMatch(teams,spec,skill,hcap){
   S.score=hcap?hcap.slice():[0,0];S.diff=skill;S.tr=null;
   setWeather();S.st=newStats();
   S.derby=derbyOf(teams[0],teams[1]);S.subs=O.rsub?[99,99]:[3,3];S.bu={};S.rsT=0;
-  S.hintT=0;S.pud=null;S.pw=0;S.spl=null;S.rpl=null;S.hmap=null;S.kml=[];S.plan=[0,0];S.trap=[0,0];S.ctr=null;S.spr=null;S.sprT=null;S.sprF=null;S.wallN=0;S.pstDone=0;S.pk=null;S.prevOw=null;S.chantTx=null;S.mgr=null;S.ld=null;S.fc=null;S.drk=null;S.dbkD=null;S.dbkOn=null;S.hole=null;S.gsm=null;S.shoe=null;S.bwr=0;S.stpT=0;S.dfT=0;S.rv=null;S.scuf=null;S.med=null;S.offW=null;S.crT=0;S.mgB=[0,0];S.og=null;S.prs=null;S.adv=null;S.mom=0;S.bch=null;S.lit=0;S.litF=0;S.red=[];S.reds=[];S.mul=[1,1];S.ban=[0,0];
+  S.hintT=0;S.pud=null;S.pw=0;S.spl=null;S.rpl=null;S.hmap=null;S.kml=[];S.plan=[0,0];S.trap=[0,0];S.ctr=null;S.spr=null;S.sprT=null;S.sprF=null;S.wallN=0;S.pstDone=0;S.pk=null;S.prevOw=null;S.chantTx=null;S.cmem=null;S.mgr=null;S.ld=null;S.fc=null;S.drk=null;S.dbkD=null;S.dbkOn=null;S.hole=null;S.gsm=null;S.shoe=null;S.bwr=0;S.stpT=0;S.dfT=0;S.rv=null;S.scuf=null;S.med=null;S.offW=null;S.crT=0;S.mgB=[0,0];S.og=null;S.prs=null;S.adv=null;S.mom=0;S.bch=null;S.lit=0;S.litF=0;S.red=[];S.reds=[];S.mul=[1,1];S.ban=[0,0];
   if(M.kind==='league'){const t=tourOf('league');for(const tm of[0,1]){const c=teams[tm];S.mul[tm]=(1-.1*(t.fat[c]||0))*(1+.04*formLine(t,c).v);S.ban[tm]=(t.susp[c]||0)>0?1:0}}
   if(S.derby&&S.stad===0)S.stad=1;
   players=[];S.rev=revengeOf(teams[0],teams[1]);
@@ -9254,7 +9321,7 @@ function beginMatch(teams,spec,skill,hcap){
     }
     if(ms.length){S.msg=ms.join(' / ');S.msgT=110;S.pause=Math.max(S.pause,70)}
   }
-  S.spd=1;S.wo=null;S.pyro=null;S.pyroN=0;S.cmq=null;S.scIds=[];CLOG=[];S.pg=null;S.var=null;S.tifo=null;S.tifo2=null;S.wchAt=undefined;S.thr=null;S.thrAt=undefined;S.thrN=0;S.dbl=null;S.dr=null;S.drB=null;S.hapQ=null;S.wallOn=0;S.hl=[];S.bl=[];S.blq=[];S.sit=null;S.ballLost=null;S.bb2=null;S.spk=null;S.flg=null;S.ban1=null;S.banDone=0;S.glSaid=0;S.fl=[];S.blT=0;S.lbN=0;S.cmn=null;S.penSt=0;S.flAt=undefined;S.flDone=0;S.fOut=null;S.bb=null;S.bbSp=null;S.twN=[0,0];S.talk=[0,0];S.press=null;S.wave=null;S.waveT=S.t;S.rmist=null;S.ctv=[];S.rr=8;S.wear=new Float32Array(WC*WR);
+  S.spd=1;S.wo=null;S.pyro=null;S.pyroN=0;S.cmq=null;S.scIds=[];CLOG=[];S.pg=null;S.var=null;S.tifo=null;S.tifo2=null;S.wchAt=undefined;S.thr=null;S.thrAt=undefined;S.thrN=0;S.thrNh=0;S.thrNa=0;S.dbl=null;S.dr=null;S.drB=null;S.hapQ=null;S.wallOn=0;S.hl=[];S.bl=[];S.blq=[];S.sit=null;S.ballLost=null;S.bb2=null;S.spk=null;S.flg=null;S.ban1=null;S.banDone=0;S.glSaid=0;S.fl=[];S.blT=0;S.lbN=0;S.cmn=null;S.penSt=0;S.flAt=undefined;S.flDone=0;S.fOut=null;S.bb=null;S.bbSp=null;S.twN=[0,0];S.talk=[0,0];S.press=null;S.wave=null;S.waveT=S.t;S.rmist=null;S.ctv=[];S.rr=8;S.wear=new Float32Array(WC*WR);
   if(O.walk&&O.intro<2&&!NET.role&&!S.demo&&['1P','2P','TWIN','league','cup','AI'].includes(M.kind))woStart();
   if(O.prog&&!NET.role&&!S.demo&&M.teams&&['1P','2P','TWIN','league','cup','AI'].includes(M.kind))S.pg={t:0};
   S.invDone=false;S.invT=Math.random()<.34*evF()?rnd(.15,.9)*S.halfLen*2:1e9;
@@ -10345,7 +10412,8 @@ function finishFixture(a,b,pw){
     if(note)lines.push(note);
     if(note&&/^(SEASON OVER - )?CHAMPIONS/.test(note)&&!S.demo){const ci=O.names.findIndex(n=>note.endsWith(n));if(ci>=0)cereStart(ci,M.kind==='cup'?'CUP WINNERS':'LEAGUE CHAMPIONS')}
     if(M.kind==='league'){
-      if(!S.demo&&S.hm>=0&&!NET.role){const im=incRecord(S.hm,(S.thrN>0||S.pyroN>0),!!S.stBan);if(im)lines.push(im);const fl=incFine(S.hm,(S.thrN|0)+(S.pyroN|0));if(fl)lines.push(fl)}
+      if(!S.demo&&S.hm>=0&&!NET.role){const im=incRecord(S.hm,((S.thrNh|0)>0||S.pyroN>0),!!S.stBan);if(im)lines.push(im);const fl=incFine(S.hm,(S.thrNh|0)+(S.pyroN|0));if(fl)lines.push(fl);
+        if((S.thrNa|0)>0&&M.teams){const ac2=M.teams.find(c=>c!==S.hm);if(ac2!=null){const fa=incFine(ac2,S.thrNa|0);if(fa)lines.push(fa.replace(' FINED ',' FINED (AWAY FANS) '))}}}
       leagueAfter(t,t.fx[M.fx],S.reds,S.injL);
       if(HU.length===1&&!t.fx.some(x=>!x.done)&&standings(t)[0].i===M.teams[HU[0].team])award('champ');
       S.reds.forEach(c=>lines.push(O.names[c]+' PLAYER SENT OFF - BANNED NEXT MATCH'));
@@ -11917,7 +11985,7 @@ function buildMenu(m){
   case'about':
     sp.title='ABOUT KICKOFF 6128';sp.w=330;
     sp.lines=['AN ORIGINAL FIVE-A-SIDE FOOTBALL GAME','A TRIBUTE TO MATCH DAY II','AND THE 8-BIT CLASSICS OF THE AMSTRAD CPC','',
-      'VERSION 10.73','ONE FILE. NO ASSETS. PURE CANVAS.','','CREATED BY M. SOFOPOULOS','MSOFOPOULOS@GMAIL.COM','BUILT WITH CLAUDE','',
+      'VERSION 10.74','ONE FILE. NO ASSETS. PURE CANVAS.','','CREATED BY M. SOFOPOULOS','MSOFOPOULOS@GMAIL.COM','BUILT WITH CLAUDE','',
       'CLUB NAMES ARE USED FOR FUN ONLY','AND ARE NOT AFFILIATED OR OFFICIAL'].concat(ERRL?[''].concat(wrapTxt('LAST ERROR: '+ERRL,46)):[]);
     I.push({k:'act',label:'THE 10.0 STORY',fn:()=>goMenu('ten')});
     I.push({k:'act',label:'BACK',fn:back});
@@ -12406,7 +12474,7 @@ let instEv=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e});
 addEventListener('appinstalled',()=>{instEv=null});
 try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{})})}catch(e){}
-const APPV='10.73';
+const APPV='10.74';
 const UPD={nw:'',st:'',ck:0};
 function updNewer(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<4;i++){const p=x[i]||0,q=y[i]||0;if(p!==q)return p>q}return false}
 async function updCheck(manual){
