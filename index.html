@@ -509,9 +509,54 @@ function musCycle(){
 function musStop(){MUSON=false;for(const x of MUS)clearTimeout(x);MUS=[]}
 try{addEventListener('pointerdown',()=>{if(ac&&ac.state==='suspended'&&!window.__boss)ac.resume()});addEventListener('keydown',()=>{if(ac&&ac.state==='suspended'&&!window.__boss)ac.resume()})}catch(e){}
 /* ambient crowd murmur */
-let AMB=null;
+let WXS=null;let AMB=null;
+/* v10.75: the crowd has a slow-moving MOOD of its own, so the stands never sink to a flat murmur after the early excitement.
+   S.cr (spikes from events) decays within seconds; the mood follows the match: tension late on, a close score, derbies, pressure near a goal, plus a slow random swell */
+function crl(){return Math.max(S.cr||0,S.cbv||0)}
+function wxSound(vol,on){
+  try{
+    if(!WXS){if(!on||!(S.wea>0))return;ac=ac||new(window.AudioContext||window.webkitAudioContext)();
+      const mk=(len,ft,fq,q)=>{const n=ac.sampleRate*len|0,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);let l=0;for(let i=0;i<n;i++){l+=((Math.random()*2-1)-l)*.5;d[i]=l}
+        const sr=ac.createBufferSource(),f=ac.createBiquadFilter(),gn=ac.createGain();sr.buffer=b;sr.loop=true;f.type=ft;f.frequency.value=fq;f.Q.value=q;gn.gain.value=0;sr.connect(f);f.connect(gn);gn.connect(CB());sr.start();return{gn,f}};
+      WXS={rain:mk(3.1,'highpass',2600,.4),wind:mk(4.3,'lowpass',420,1.2)}}
+    const w=windV(),mag=Math.hypot(w[0],w[1]),wet=S.wea===1||S.wea===3,k=on?vol:0;
+    const gust=.5+.5*Math.sin(Date.now()/1700)*Math.sin(Date.now()/4100+1);
+    WXS.rain.gn.gain.setTargetAtTime(wet?k*(S.wea===3?.16:.085)*(S.wmax>1?1.2:1):0,ac.currentTime,.8);
+    WXS.wind.gn.gain.setTargetAtTime((S.wea>0&&S.wea!==1)||mag>.5?k*Math.min(.2,.03+mag*.07)*(.55+.9*gust):0,ac.currentTime,.6);
+    WXS.wind.f.frequency.setTargetAtTime(260+mag*170+gust*280,ac.currentTime,.5);
+    if(S.wea===3&&on&&Date.now()>(S.rumAt||0)){S.rumAt=Date.now()+15000+Math.random()*25000;thunder()}
+  }catch(e){}
+}
+const QUIRK=[
+ ['THIS GROUND IS LOUD - THE SOUND TRAPPED UNDER THE ROOF NEVER SEEMS TO LEAVE','THE HOME END HERE STANDS FOR THE WHOLE NINETY MINUTES','THE FLOODLIGHT TOWERS HERE MAKE EVERY NIGHT MATCH LOOK LIKE A MOVIE SET'],
+ ['THIS IS ONE OF THE TIGHTEST GROUNDS IN THE LEAGUE - THE FANS ARE ON TOP OF THE PITCH','THE STANDS SIT SO CLOSE HERE THAT THE SUBSTITUTES CAN HEAR EVERY CHANT','VISITING KEEPERS NEVER ENJOY THE NOISE BEHIND THAT GOAL'],
+ ['A SMALL BUT PASSIONATE GROUND - THE CROWD BREATHES WITH THE TEAM','THE PITCH HERE PLAYS FAST WHEN THE GRASS IS DRY','EVERY CORNER HERE IS A DEAFENING EVENT'],
+ ['THE CORNERS HERE ARE CATCHING THE WIND - AIM OFF-CENTRE','THIS PITCH CAN GET BUMPY IN THE PENALTY AREAS LATE IN THE SEASON','AWAY SUPPORTERS HERE ARE KEPT WELL TO ONE SIDE - THE ATMOSPHERE IS HOMELY'],
+ ['A BOWL OF A STADIUM - THE NOISE ROLLS AROUND AND COMES BACK','THE PITCH HERE IS KNOWN TO DRAIN WELL - EVEN AFTER RAIN IT STAYS QUICK','THE HOME FANS HERE LOVE A LATE GOAL'],
+ ['THE LOUD TERRACE BEHIND THE GOAL FEELS CLOSE ENOUGH TO TOUCH','THE ATMOSPHERE IS INTENSE HERE - THE FANS MAKE VISITORS NERVOUS','A GROUND WITH A REPUTATION FOR LATE DRAMA'],
+ ['A CORNER OF GREECE WITH A WARM ATMOSPHERE - THE HOME FANS NEVER STOP','THE ISLAND WIND CAN SWIRL IN THIS STADIUM AND PLAY TRICKS ON KEEPERS','A FRIENDLY GROUND, BUT THE HOME END DOES NOT SHOW MERCY'],
+ ['A COMPACT GROUND - THE BALL SEEMS TO COME OFF THE STANDS AT YOU','THE PITCH IS SLOW WHEN WET - PASSES DIE IN THE GRASS','THE SUPPORTERS HERE ARE ALWAYS CLOSE ENOUGH TO TALK TO THE LINESMAN']];
+function quirkTick(){
+  if(S.demo||S.tr||S.pso||S.hm<0||S.mode!=='play'||S.pause||S.sp||CS().on)return;
+  if(S.qkAt==null)S.qkAt=S.t+2600+Math.random()*3500;
+  if(S.t<S.qkAt)return;
+  S.qkAt=S.t+7000+Math.random()*8000;
+  const L=QUIRK[S.hm%QUIRK.length],i=(S.qkN|0)%L.length;S.qkN=i+1;
+  let tx=L[i];if(S.wmax>.9&&Math.random()<.4)tx='THE WIND IS UP AND IT SWIRLS AROUND THIS STADIUM - CORNERS WILL BE A LOTTERY';
+  say(tx);
+}
+function crowdEvolve(){
+  const mm=matchMin(),late=clamp((mm-55)/35,0,1),close=Math.abs(S.score[0]-S.score[1])<=1?1:0;
+  if(S.cbW==null||S.cbWt<=0){S.cbW=(Math.random()-.5)*.5;S.cbWt=600+Math.random()*1500}S.cbWt--;
+  let pr=0;if(ball&&isFinite(ball.x)){const dg=Math.min(Math.abs(ball.x-X0),Math.abs(ball.x-X1));pr=clamp((95-dg)/95,0,1)*.2}
+  const tg=clamp(.2+.28*late+.1*close*(.4+late)+(S.derby?.15:0)+pr+S.cbW*.5,.08,.85);
+  if(S.addT!=null&&S.addLd>0&&Math.random()<.0035)crowdReact('foul');
+  S.cbv=(S.cbv==null?tg:S.cbv)+(tg-(S.cbv==null?tg:S.cbv))*.004;
+  if(!S.phAt||Date.now()>S.phAt){S.phAt=Date.now()+110000+Math.random()*170000;
+    S.ph={m0:.6+Math.random()*.9,m1:.6+Math.random()*.9,rate:.9+Math.random()*.2,hp:Math.random()*160,pn:.5+Math.random()*.9,lp:Math.random()<.4?1500+Math.random()*2200:0}}
+}
 function ambTick(){
-  const vol=(L_VOL[O.sound]||0)*CHV('vc'),on=vol>0&&!S.demo&&S.mode==='play'&&!S.menu.length&&!S.boot&&M&&M.kind!=='PSO'&&!(S.wo&&0);
+  crowdEvolve();const vol=(L_VOL[O.sound]||0)*CHV('vc'),on=vol>0&&!S.demo&&S.mode==='play'&&!S.menu.length&&!S.boot&&M&&M.kind!=='PSO'&&!(S.wo&&0);
   if(!AMB){
     if(!on)return;
     try{
@@ -529,40 +574,41 @@ function ambTick(){
     if(rpn!==!!S.rpPrev){S.rpPrev=rpn;if(on)rpWhoosh(vol,rpn)}
     if(rpn&&!AMB.rg){const rv=stadRev(ac,ac.destination);AMB.rg=ac.createGain();AMB.rg.gain.value=0;AMB.gn.connect(AMB.rg);AMB.rg.connect(rv)}
     if(AMB.rg)AMB.rg.gain.setTargetAtTime(rpn?1.8:0,ac.currentTime,.25);
-    const tg=on?vol*(.09+.22*(S.cr||0)+.04*Math.sin(S.t/90))*(S.derby?1.7:1)*(anQ()?.12:1)*(rpn?.6:1):0;
+    const tg=on?vol*(.09+.22*crl()+.04*Math.sin(S.t/90))*(S.derby?1.7:1)*(anQ()?.12:1)*(rpn?.6:1):0;
     if(anQ()&&on&&S.t>(S.anWh||0)&&Math.random()<.02){S.anWh=S.t+(120+Math.random()*260|0);anWhistle(vol)}
+    wxSound(vol,on&&!rpn);
     const rec=smpOn()&&SMP.amb&&SMP.ambHi;
     if(rec&&!AMB.rl){AMB.rl=[0,1].map(()=>{const g=ac.createGain();g.gain.value=0;g.connect(CB());return g});AMB.nx=[0,0]}
     /* v10.72: instead of looping two short clips (which repeats every few seconds) the real crowd is played as long overlapping grains:
        a different slice, speed, filter and stereo position every time, crossfaded, so the bed never repeats */
     if(AMB.rl&&on){const now=ac.currentTime;[SMP.amb,SMP.ambHi].forEach((b,i)=>{if(!b||now<AMB.nx[i]-1.5)return;
-      const d=Math.min(b.duration-.2,3.6+Math.random()*3.4),rate=.94+.12*Math.random(),off=Math.random()*Math.max(0,b.duration-d*rate-.05),fd=Math.min(1.5,d*.4);
-      const sr=ac.createBufferSource(),gg=ac.createGain(),fl=ac.createBiquadFilter();sr.buffer=b;sr.playbackRate.value=rate;fl.type=Math.random()<.5?'highpass':'lowshelf';fl.frequency.value=fl.type==='highpass'?60+Math.random()*120:300;fl.gain.value=(Math.random()-.5)*5;
+      const d=Math.min(b.duration-.2,3.6+Math.random()*3.4),rate=(S.ph?S.ph.rate:1)*(.94+.12*Math.random()),off=Math.random()*Math.max(0,b.duration-d*rate-.05),fd=Math.min(1.5,d*.4);
+      const sr=ac.createBufferSource(),gg=ac.createGain(),fl=ac.createBiquadFilter();sr.buffer=b;sr.playbackRate.value=rate;fl.type=Math.random()<.5?'highpass':'lowshelf';fl.frequency.value=fl.type==='highpass'?60+Math.random()*120+(S.ph?S.ph.hp:0):300;fl.gain.value=(Math.random()-.5)*5;
       gg.gain.setValueAtTime(0,now);gg.gain.linearRampToValueAtTime(1,now+fd);gg.gain.setValueAtTime(1,now+d-fd);gg.gain.linearRampToValueAtTime(0,now+d);
-      sr.connect(fl);fl.connect(gg);let nd=gg;if(ac.createStereoPanner){const pn=ac.createStereoPanner();pn.pan.value=(Math.random()-.5)*(i?1.1:.7);gg.connect(pn);nd=pn}
+      sr.connect(fl);fl.connect(gg);let nd=gg;if(ac.createStereoPanner){const pn=ac.createStereoPanner();pn.pan.value=(Math.random()-.5)*(i?1.1:.7)*(S.ph?S.ph.pn:1);gg.connect(pn);nd=pn}
       nd.connect(AMB.rl[i]);sr.start(now,off,d*rate);AMB.nx[i]=now+d-fd*.8})}
     if(AMB.rl){
-      const cr2=S.cr||0,mul=on?vol*.65*(S.derby?1.4:1)*(anQ()?.12:1)*(rpn?.6:1)*(1+.1*Math.sin(S.t/90)):0;
-      AMB.rl[0].gain.setTargetAtTime(rec?mul*(1.5-.9*cr2):0,ac.currentTime,.5);
-      AMB.rl[1].gain.setTargetAtTime(rec?mul*(.3+2.1*cr2):0,ac.currentTime,.5);
+      const cr2=crl(),mul=on?vol*.65*(S.derby?1.4:1)*(anQ()?.12:1)*(rpn?.6:1)*(1+.1*Math.sin(S.t/90)):0;
+      AMB.rl[0].gain.setTargetAtTime(rec?mul*(1.5-.9*cr2)*(S.ph?S.ph.m0:1):0,ac.currentTime,.5);
+      AMB.rl[1].gain.setTargetAtTime(rec?mul*(.3+2.1*cr2)*(S.ph?S.ph.m1:1):0,ac.currentTime,.5);
     }
     if(on&&!rpn&&smpOn()&&!anQ()){
       const nw=Date.now();
       if(nw>(S.ambAt||0)){S.ambAt=nw+16000+Math.random()*16000;const pl=Object.keys(SMP).filter(k=>SMP[k]&&/^(ch|sw)/.test(k));
-        if(pl.length&&Math.random()<.35+.6*(S.cr||0)){const k=pickR(pl),b=SMP[k],d=Math.min(b.duration-.5,8+Math.random()*4);smpPlay(k,{d,off:Math.random()*Math.max(0,b.duration-d-.2),rate:.96+.08*Math.random(),g:vol*(.25+.8*(S.cr||0))*(S.derby?1.4:1),fi:2.4,fo:3,hp:90,pan:(Math.random()-.5)*.8,rev:.35})}}
-      if(nw>(S.beatAt||0)){S.beatAt=nw+90000+Math.random()*120000;if((S.cr||0)>.45&&!S.sp&&!S.pause&&Math.random()<.5)standsBeat(pick(['stomp','ole','rock','ultra']),2+(Math.random()<.4?1:0),.9)}
+        if(pl.length&&Math.random()<.35+.6*crl()){const k=pickR(pl),b=SMP[k],d=Math.min(b.duration-.5,8+Math.random()*4);smpPlay(k,{d,off:Math.random()*Math.max(0,b.duration-d-.2),rate:.96+.08*Math.random(),g:vol*(.25+.8*crl())*(S.derby?1.4:1),fi:2.4,fo:3,hp:90,pan:(Math.random()-.5)*.8,rev:.35})}}
+      if(nw>(S.beatAt||0)){S.beatAt=nw+90000+Math.random()*120000;if(crl()>.45&&!S.sp&&!S.pause&&Math.random()<.5)standsBeat(pick(['stomp','ole','rock','ultra']),2+(Math.random()<.4?1:0),.9)}
     }
     /* the synthetic murmur always stays underneath, drifting slowly, so the real clips are mixed with it */
     if(Date.now()>(AMB.wkT||0)){AMB.wkT=Date.now()+1200+Math.random()*2800;AMB.wk=clamp((AMB.wk||0)+(Math.random()-.5)*340,-300,380);AMB.wg=.75+Math.random()*.5}
     AMB.gn.gain.setTargetAtTime(Math.max(0,tg)*(rec?.4*(AMB.wg||1):1),ac.currentTime,.8);
-    AMB.f.frequency.setTargetAtTime(rpn?330:600+500*(S.cr||0)+(AMB.wk||0),ac.currentTime,.6);
+    AMB.f.frequency.setTargetAtTime(rpn?330:600+500*crl()+(AMB.wk||0),ac.currentTime,.6);
     if(on&&!rpn&&!anQ()&&!S.pause&&!S.sp&&Date.now()>(S.colAt||0)){S.colAt=Date.now()+4500+Math.random()*9000;crowdColor(vol)}
   }catch(e){}
 }
 /* small crowd moments mixing real clips and synthesised voices: gasps, murmurs of approval, handclaps, a lone whistle, a quick fragment of a chant */
 function crowdColor(vol){
   try{
-    const cr=S.cr||0,r=Math.random(),t=ac.currentTime+.02,rv=stadRev(ac,ac.destination);
+    const cr=crl(),r=Math.random(),t=ac.currentTime+.02,rv=stadRev(ac,ac.destination);
     if(r<.3&&smpOn()){
       const pl=Object.keys(SMP).filter(k=>SMP[k]&&/^(ch|sw)/.test(k));if(pl.length){const k=pickR(pl),b=SMP[k],d=1.1+Math.random()*1.7,rate=.82+.4*Math.random();
         smpPlay(k,{d,off:Math.random()*Math.max(0,b.duration-d*rate-.1),rate,g:vol*(.12+.3*cr)*(S.derby?1.3:1),fi:.25,fo:.7,hp:140+Math.random()*120,pan:(Math.random()-.5)*1.2,rev:.35});return}
@@ -642,6 +688,26 @@ function recChant(tp,vol,cr,pn){
     smpPlay(k,{t:t0+s.t,d:dur,off,rate,g:lvl*s.v*.5,fi:.04,fo:Math.min(.25,dur*.5),hp:140,pan:pn||(Math.random()-.5)*.6,rev:.3});
     if(!s.nd){const T=t0+s.t,bd=ac.createOscillator(),bg=ac.createGain();bd.type='sine';bd.frequency.setValueAtTime(80,T);bd.frequency.exponentialRampToValueAtTime(50,T+.2);bg.gain.setValueAtTime(0,T);bg.gain.linearRampToValueAtTime(.12*vol,T+.03);bg.gain.exponentialRampToValueAtTime(.001,T+.34);bd.connect(bg);bg.connect(CB());bd.start(T);bd.stop(T+.38)}
   }
+}
+function oohFx(up,f0,gain){
+  try{if(!L_VOL[O.sound]||S.empty||S.demo)return;ac=ac||new(window.AudioContext||window.webkitAudioContext)();
+    const vol=L_VOL[O.sound]*CHV('vc'),cr=crl(),t=ac.currentTime+.02,rv=stadRev(ac,ac.destination),d=.7+Math.random()*.7,m=ac.createGain();
+    for(let i=0;i<5;i++){const o=ac.createOscillator(),fl=ac.createBiquadFilter(),gg=ac.createGain(),st=t+Math.random()*.1;
+      o.type='sawtooth';o.frequency.setValueAtTime(f0*(1+(Math.random()-.5)*.06)*(i%2?1.5:1),st);o.frequency.linearRampToValueAtTime(f0*(up?1.3:.72)*(i%2?1.5:1),st+d);
+      fl.type='bandpass';fl.frequency.value=500+Math.random()*400;fl.Q.value=3;
+      gg.gain.setValueAtTime(0,st);gg.gain.linearRampToValueAtTime(.06*gain*vol*(.6+cr),st+d*.3);gg.gain.linearRampToValueAtTime(0,st+d);
+      o.connect(fl);fl.connect(gg);gg.connect(m);o.start(st);o.stop(st+d+.05)}
+    m.connect(CB());const w=ac.createGain();w.gain.value=.8;m.connect(w);w.connect(rv)}catch(e){}
+}
+function crowdReact(k){
+  try{const nw=Date.now();if(nw<(S.rcAt||0)||S.empty||S.demo||S.tr||S.replay)return;S.rcAt=nw+2200;
+    const vol=L_VOL[O.sound]*CHV('vc')||0;if(!vol)return;ac=ac||new(window.AudioContext||window.webkitAudioContext)();const t=ac.currentTime+.05;
+    if(k==='shot'){oohFx(true,190+Math.random()*60,1)}
+    else if(k==='save'){oohFx(false,200,1.1);const n=5+Math.random()*7|0;for(let i=0;i<n;i++)clap1(t+.5+i*.14+Math.random()*.03,vol*.1)}
+    else if(k==='miss'){oohFx(false,170+Math.random()*40,1.3);setTimeout(()=>{if(S.mode==='play')clap1(ac.currentTime+.02,vol*.08)},700)}
+    else if(k==='corner'){const n=6+Math.random()*6|0;for(let i=0;i<n;i++)clap1(t+i*.15+Math.random()*.03,vol*.1)}
+    else if(k==='foul'){for(let j=0;j<3+Math.random()*3;j++)setTimeout(()=>{try{const o=ac.createOscillator(),gg=ac.createGain(),tt=ac.currentTime,fr=2300+Math.random()*1000,d=.4+Math.random()*.6;o.type='sine';o.frequency.setValueAtTime(fr,tt);o.frequency.linearRampToValueAtTime(fr*(.9+Math.random()*.25),tt+d);gg.gain.setValueAtTime(0,tt);gg.gain.linearRampToValueAtTime(.05*vol,tt+.04);gg.gain.exponentialRampToValueAtTime(.0001,tt+d);o.connect(gg);gg.connect(CB());o.start(tt);o.stop(tt+d+.05)}catch(e){}},Math.random()*900)}
+  }catch(e){}
 }
 function booFx(){
   const vol=L_VOL[O.sound]*CHV('vc');if(!vol||S.demo)return;
@@ -1359,6 +1425,13 @@ function hmTick(){
 function clockLabel(){const b=matchMin();if(S.halfLen<1e11&&S.clock>S.halfLen){const n=Math.floor((S.clock-S.halfLen)/(S.halfLen/(S.dc?15:S.half>=2?15:45)))+1;return b+'+'+n}return String(b)}
 const cn=sd=>{const t=M.teams&&M.teams[teamOf(sd)];return O.names[t==null?teamOf(sd):t]||'TEAM'};
 function ctv(t,d){if(S.tr||S.pso||S.demo||S.mode!=='play')return;(S.ctv=S.ctv||[]).push({m:clockLabel(),t});S.rr=clamp((S.rr==null?8:S.rr)+(d||0),1,10)}
+function crowdAdded(add){
+  try{if(S.demo||S.tr||S.pso||S.hm<0||!M||!M.teams)return;
+    const hi=M.teams.indexOf(S.hm),d=hi>=0?S.score[hi]-S.score[1-hi]:0;S.addLd=d;S.rcAt=0;
+    if(d>0)setTimeout(()=>{crowdReact('foul');say('THE HOME FANS WHISTLE - THEY WANT THE REFEREE TO END IT NOW')},700);
+    else if(d<0)setTimeout(()=>{crowdReact('corner');say('THE HOME END ROARS - '+add+' MORE MINUTES AND THEY NEED A GOAL')},700);
+  }catch(e){}
+}
 function stopSet(){
   const unit=S.halfLen/(S.dc?15:S.half>=2?15:45);let add=Math.round((S.lost||0)/unit*.3+(S.varN||0)*.7);add=clamp(add,S.half>=2?0:1,S.dc||S.half>=2?2:5);
   let act=add;const q=S.rq==null?1:S.rq;
@@ -1366,6 +1439,7 @@ function stopSet(){
   S.addB=add;S.addT=Math.round(act*unit);S.addBt=S.t;
   say('THE FOURTH OFFICIAL SHOWS '+add+(add===1?' MINUTE':' MINUTES')+' ADDED');
   paSay('THE FOURTH OFFICIAL INDICATES '+add+(add===1?' MINUTE':' MINUTES')+' OF ADDED TIME',120);
+  crowdAdded(add);
   if(act!==add)ctv('BOARD +'+add+' BUT '+act+' PLAYED - '+(act>add?'LONG':'SHORT'),-.5*Math.abs(act-add));
 }
 function rqMiss(k){return(k?RQ_FOU:RQ_OFF)[S.rq==null?1:S.rq]||0}
@@ -1455,6 +1529,10 @@ function kickBall(p,dx,dy,power,spin,lob){
     say(['','THE NEAR POST CORNER','A FAR POST DELIVERY','PULLED BACK TO THE EDGE OF THE BOX','A SHORT CORNER'][S.sp.cs]);
   }
   S.fkx=null;S.fkLoft=null;
+  if(S.wet&&!S.tr&&!S.demo&&!S.pso&&S.sp&&S.sp.taker===p&&!p.gk&&(S.sp.kind==='FREE'||S.sp.kind==='CORNER')&&Math.random()<(S.wea===3?.08:.045)){
+    const a=(Math.random()-.5)*.5,c=Math.cos(a),sn=Math.sin(a),nx=dx*c-dy*sn,ny=dx*sn+dy*c;dx=nx;dy=ny;power*=.8;spin=(spin||0)*.5+(Math.random()-.5)*.04;
+    say(pick(['THE WET BALL SLIPS OFF HIS BOOT','HE HAS SLIPPED AS HE STRIKES IT - THE DELIVERY IS POOR','THE SLIPPERY BALL HAS CAUGHT HIM OUT']));
+  }
   if(O.fkw&&S.sp&&S.sp.kind==='FREE'&&players.some(q=>q.wall)&&S.sp.taker===p)S.fkShot={t:S.t,sp:Math.abs(spin||0),lob:!!lob};
   if(S.sp&&S.sp.kind==='FREE'&&S.sp.taker===p&&!p.gk&&S.sp.fv>0&&O.fkv&&!S.pso&&HU.some(h=>h.ctrl===p)){
     const fv=S.sp.fv,sg=(spin&&Math.abs(spin)>.01)?Math.sign(spin):(p.y<CY?-1:1);
@@ -1547,7 +1625,7 @@ function kickBall(p,dx,dy,power,spin,lob){
       const gx=p.tm?X0:X1;
       if(Math.abs(gx-p.x)<170&&ball.vx*(gx-p.x)>0&&Math.abs(ball.vx)>.3){
         const yc=ball.y+ball.vy*(gx-ball.x)/ball.vx;
-        if(Math.abs(yc-CY)<GH+10){momAdd(p.tm,.1);if(S.hm>=0&&tm===0)crowdBump(.3);S.st.shots[tm]++;(S.st.sl=S.st.sl||[]).push({tm,x:p.x,y:p.y,xg:xgOf(p.x,p.y,tm),g:0,t:S.clock});sitMark(p,gx);p.sh=(p.sh||0)+1;shotMem(p);if(Math.abs(yc-CY)<GH){S.st.ot[tm]++;pt(p,.6)}else pt(p,.2)}
+        if(Math.abs(yc-CY)<GH+10){crowdReact('shot');momAdd(p.tm,.1);if(S.hm>=0&&tm===0)crowdBump(.3);S.st.shots[tm]++;(S.st.sl=S.st.sl||[]).push({tm,x:p.x,y:p.y,xg:xgOf(p.x,p.y,tm),g:0,t:S.clock});sitMark(p,gx);p.sh=(p.sh||0)+1;shotMem(p);if(Math.abs(yc-CY)<GH){S.st.ot[tm]++;pt(p,.6)}else pt(p,.2)}
       }
     }
   }
@@ -1988,6 +2066,7 @@ function startSet(kind,tm,x,y,ex){
     const cand=players.filter(q=>q.tm===tm&&!q.gk&&q!==ex).sort((a,b)=>b.i-a.i);
     t=cand[(S.pso?S.pso.k[tm]:0)%cand.length];
     if(!S.pso&&!S.tr){const w=cand.find(q=>q.i===O.pk[teamOf(tm)]);if(w)t=w}
+    if(!S.pso&&!S.tr&&!S.demo&&!S.hum[tm]&&O.cap&&matchMin()>=70&&Math.abs(S.score[0]-S.score[1])<=1){const c=capOf(teamOf(tm));if(c&&c.tm===tm&&!c.gk&&cand.includes(c)){t=c;setTimeout(()=>{if(S.mode==='play')say('THE CAPTAIN '+pname(c)+' TAKES RESPONSIBILITY - HE PICKS UP THE BALL HIMSELF')},400)}}
     t.x=ball.x-dA*6;t.y=CY;
   }else{
     t=nearestTo(tm,x,y,true,ex?new Set([ex]):null);
@@ -2499,7 +2578,7 @@ function foulCommit(p,v,card,inBox){
   if(inBox)startSet('PEN',att,gl,CY,v);else startSet('FREE',att,clamp(v.x,X0+6,X1-6),clamp(v.y,Y0+4,Y1-4),v);
   v.dive={t:0,dur:12,vx:0,vy:0,dir:Math.random()<.5?1:-1};v.fall=85;v.cd=85;v.vx=0;v.vy=0;
   S.msg='FOUL - '+(card===2?'RED CARD':yc?'YELLOW CARD':inBox?'PENALTY':'FREE KICK');S.msgT=card===2?100:70;S.pause=card===2?100:70;
-  whistle(card?'c':inBox?'p':'s');S.rsig={k:inBox?1:2,t:0,d:v.tm?-1:1};
+  whistle(card?'c':inBox?'p':'s');if(S.hm>=0&&teamOf(v.tm)===0&&Math.random()<.5)crowdReact('foul');S.rsig={k:inBox?1:2,t:0,d:v.tm?-1:1};
   sr.textContent=S.msg;
   if(!foulMem(p,card))say(card===2?'OFF HE GOES! '+tn(p.tm)+' DOWN A MAN':yc?'YELLOW CARD - THE REF MEANS BUSINESS':inBox?'PENALTY! A HUGE MOMENT':pick(['FREE KICK IN A DANGEROUS POSITION','THE WHISTLE GOES - FOUL','A CLUMSY CHALLENGE']));
   if(card===2)sendOff(p);
@@ -2537,6 +2616,7 @@ function checkForfeit(sd,team){
 }
 function makeSub(v,team){
   const offN=v.num||SHIRT[v.i]||0;
+  v.sprT=S.t+520;if(!S.demo&&!S.tr&&Math.random()<.35)setTimeout(()=>{if(S.mode==='play')say(pick(['FRESH LEGS ON - HE IS STRAIGHT INTO THE ACTION','THE SUBSTITUTE CAN RUN ALL DAY AFTER A FEW MINUTES ON THE BENCH','NEW BOOTS ON THE PITCH - HE IS HUNGRY','THE PLAYER COMING OFF IS NOT HAPPY AT BEING TAKEN OFF']))},1500);
   v.st=1;v.pm=rnd(1.03,1.11);v.num=6+((Math.random()*20)|0);v.yel=0;v.fouls=0;v.sub=true;
   const cl=(M.teams&&M.teams[team]!==undefined)?M.teams[team]:team,bl=benchOf(cl);S.bu=S.bu||{};const bi=S.bu[cl]||0;S.bu[cl]=bi+1;v.nm=bl[bi]||('SUB '+v.num);v.rt={pac:3,acc:3,sht:3,tkl:3,gk:3};
   if(!S.demo&&!S.tr)S.sbd={t:0,off:offN,on:v.num};
@@ -3414,7 +3494,7 @@ function ballStep(){
         else if(Math.random()>((S.pso||S.penT>0)?pS:spd<2.6?Math.max(pS,(O.gkh?.93:.8)+.1*kaid):spd<3.4?Math.max(pS,(O.gkh?.75:.6)+.25*kaid):Math.min(.97,pS+.14*kaid))){p.cd=dist(p,ball)>6?2:spd<3.4?3:14}
         else if(Math.random()>clamp(((spd-2.6)*.24+edge*.18-(sk-.9)*.4+st.hd)*(O.gkh?(spd<3.4?.3:.6):1)*(1-.8*kaid),O.gkh?.02:.06,.9)){
           p.hold=(O.gkt?24:16)+(Math.random()*10|0);ball.vx=0;ball.vy=0;ball.sp=0;ball.z=O.gkt?ball.z:0;ball.vz=0;lastTouch=p.tm;
-          S.msg='SAVE!';S.msgT=40;hlAdd('SAVE');if(Math.random()<.6)say(pick(['WHAT A SAVE!','THE KEEPER DENIES THEM!','SUPERB STOP!']));beep(140,.12,'triangle',.06);if(S.st)S.st.saves[teamOf(p.tm)]++;pt(p,1.5);p.sv=(p.sv||0)+1;if(!S.tr&&!S.pso&&(p.sv===3||p.sv===5))memSay('THE KEEPER HAS NOW MADE '+p.sv+' SAVES - HE IS IN FINE FORM','Ο ΤΕΡΜΑΤΟΦΥΛΑΚΑΣ ΕΧΕΙ ΗΔΗ '+p.sv+' ΑΠΟΚΡΟΥΣΕΙΣ - ΕΧΕΙ ΥΠΕΡΟΧΗ ΦΟΡΜΑ');
+          S.msg='SAVE!';S.msgT=40;hlAdd('SAVE');crowdReact('save');if(Math.random()<.6)say(pick(['WHAT A SAVE!','THE KEEPER DENIES THEM!','SUPERB STOP!']));beep(140,.12,'triangle',.06);if(S.st)S.st.saves[teamOf(p.tm)]++;pt(p,1.5);p.sv=(p.sv||0)+1;if(!S.tr&&!S.pso&&(p.sv===3||p.sv===5))memSay('THE KEEPER HAS NOW MADE '+p.sv+' SAVES - HE IS IN FINE FORM','Ο ΤΕΡΜΑΤΟΦΥΛΑΚΑΣ ΕΧΕΙ ΗΔΗ '+p.sv+' ΑΠΟΚΡΟΥΣΕΙΣ - ΕΧΕΙ ΥΠΕΡΟΧΗ ΦΟΡΜΑ');
         }else{
           const mid=Math.random()<(O.gkx?.07:.18);
           let psg=(ball.y>=CY?1:-1);
@@ -3700,7 +3780,7 @@ function checkBounds(){
     if(Math.abs(b.y-CY)<GH&&b.z<20){const gt=left?1:0;if(varCheck(gt,left))return;goal(gt);return}
     const def=left?0:1;
     if(lastTouch===def){startSet('CORNER',def^1,left?X0+4:X1-4,b.y<CY?Y0+3:Y1-3);if(Math.random()<.5)say(pick(['CORNER KICK - DANGER IN THE BOX','A CHANCE FROM THE CORNER FLAG']));S.msg='CORNER';S.msgT=40;S.pause=40;beep(880,.12,'square',.04)}
-    else{place(def,left?X0+16:X1-16,CY,'GOAL KICK');sitEnd(def);lostMaybe(LB0,.16)}
+    else{place(def,left?X0+16:X1-16,CY,'GOAL KICK');sitEnd(def);lostMaybe(LB0,.16);if(S.pf!==1)crowdReact('miss')}
   }
 }
 
@@ -4229,7 +4309,7 @@ function step(){
   if(S.msgT>0)S.msgT--;
   if(S.cr>0)S.cr=Math.max(0,S.cr-.0025);
   advTick();momTick();benchTick();skyTick();
-  if(S.hm>=0&&!S.tr&&!S.pso&&!S.pause&&(S.t%1500===700||((S.cr||0)>.85&&S.t%900===300)||(O.evc&&S.score[0]<S.score[1]&&matchMin()>=60&&S.t%1100===500)))chantFx();
+  if(S.hm>=0&&!S.tr&&!S.pso&&!S.pause&&chantDue())chantFx();
   if(S.pause>0){
     S.pause--;if(!S.tr&&!S.pso)S.lost=(S.lost||0)+1;for(const h of HU)h.latch=false;
     if(S.msg==='GOAL!'){
@@ -4516,6 +4596,25 @@ function terraceRender(ctx,dest,t0,tp,vol,cr){
   }
 }
 function chDur(tp){return(O.chs|0)===5?TSTP[tp%6]*16*1000+500:[2150,1500,1450,1500,3300,3700][tp]}
+function chantPick(){
+  const H=S.chH||(S.chH=[]);let k,tr=0;do{k=(Math.random()*6)|0}while(H.includes(k)&&tr++<12);H.push(k);if(H.length>3)H.shift();return k;
+}
+function awayAnswer(tp,vol,lead){
+  if(S.duelB||S.demo||S.tr||S.pso||S.empty||!S.awk||!M||!M.teams||S.hm<0)return;
+  const aw=M.teams.find(t=>t!==S.hm);if(aw===undefined||!CHANT[aw])return;
+  S.duelB=1;const dur=chDur(tp)+500+Math.random()*500;
+  setTimeout(()=>{S.duelB=0;if(S.mode!=='play'||S.pause||S.sp)return;try{
+    const v=vol*(lead?.95:.6),cr=Math.min(1,crl()+(lead?.15:0));
+    if((O.chs|0)===7&&smpOn())recChant(tp===4?4:0,v,cr,.75);else chantRender(ac,CB(),ac.currentTime+.05,chantSeq(CHANT[aw],tp===4?4:0).map(e=>Object.assign({},e,{pn:.75})),v,cr);
+    const an=O.names[aw]||'';S.chantTx={t:0,tx:lead?an+'! '+an+'!  (THE AWAY END IS LOUD NOW)':'(A SMALL VOICE FROM THE AWAY END)',c:flareCol(aw)}}catch(e){}},dur);
+}
+function chantDue(){
+  if(S.chAt==null||S.chAt>S.t+4000)S.chAt=S.t+500+Math.random()*1200;
+  if(S.t<S.chAt)return false;
+  const e=crl();
+  if(e<.16&&Math.random()<.7){S.chAt=S.t+500+Math.random()*700;return false}
+  S.chAt=S.t+(e>.6?700:1100)+Math.random()*(e>.6?1100:2300);return true;
+}
 function chantMood(){
   if(!O.evc||S.hm<0)return -1;
   const d=S.score[0]-S.score[1],late=matchMin()>=60;
@@ -4545,14 +4644,14 @@ function memTick(){
 }
 function chantFx(rep){
   if(S.empty||!L_VOL[O.sound]||S.hm<0||!O.chn||anQ())return;
-  const c=CHANT[S.hm]||CHANT[0],tp=rep?(S.chN|0):(S.chN=(()=>{const m=chantMood();return m>=0?m:((S.chN||0)+1)%6})());
+  const c=CHANT[S.hm]||CHANT[0],tp=rep?(S.chN|0):(S.chN=(()=>{const m=chantMood();return m>=0?m:chantPick()})());
   const vol=L_VOL[O.sound]*CHV('vc');
   try{
     ac=ac||new(window.AudioContext||window.webkitAudioContext)();
     if(ac.state==='suspended')ac.resume();
-    if((O.chs|0)===7&&smpOn())recChant(tp,vol,S.cr||0,O.duel&&S.derby?-.75:0);
-    else if((O.chs|0)===5)terraceRender(ac,CB(),ac.currentTime+.05,tp,vol,S.cr||0);
-    else chantRender(ac,CB(),ac.currentTime+.05,(O.duel&&S.derby?chantSeq(c,tp).map(e=>Object.assign({},e,{pn:-.75})):chantSeq(c,tp)),vol,S.cr||0);
+    if((O.chs|0)===7&&smpOn())recChant(tp,vol,crl(),O.duel&&S.derby?-.75:0);
+    else if((O.chs|0)===5)terraceRender(ac,CB(),ac.currentTime+.05,tp,vol,crl());
+    else chantRender(ac,CB(),ac.currentTime+.05,(O.duel&&S.derby?chantSeq(c,tp).map(e=>Object.assign({},e,{pn:-.75})):chantSeq(c,tp)),vol,crl());
   }catch(e){}
   if((O.chs|0)!==5)setTimeout(()=>{if(!standsBeat(pick(['ole','rock','ultra','stomp']),tp===1||tp===5?3:2,1))rhythmClap(tp===1||tp===5?3:2)},[2150,1500,1450,1500,3300,3700][tp]);
   if(O.duel&&S.derby&&M&&M.teams&&!S.demo&&!S.tr&&!S.pso&&!S.duelB){
@@ -4561,17 +4660,18 @@ function chantFx(rep){
       S.duelB=1;
       const dur=chDur(tp)+450;
       setTimeout(()=>{S.duelB=0;if(S.mode!=='play')return;try{
-        if((O.chs|0)===7&&smpOn())recChant(tp===4?4:0,vol*.9,Math.min(1,(S.cr||0)+.15),.75);else if((O.chs|0)===5)terraceRender(ac,CB(),ac.currentTime+.05,(tp+3)%6,vol*.85,Math.min(1,(S.cr||0)+.15));else{const sq=chantSeq(CHANT[aw],tp===4?4:0).map(e=>Object.assign({},e,{pn:.75}));
-        chantRender(ac,CB(),ac.currentTime+.05,sq,vol*.9,Math.min(1,(S.cr||0)+.15))}
+        if((O.chs|0)===7&&smpOn())recChant(tp===4?4:0,vol*.9,Math.min(1,crl()+.15),.75);else if((O.chs|0)===5)terraceRender(ac,CB(),ac.currentTime+.05,(tp+3)%6,vol*.85,Math.min(1,crl()+.15));else{const sq=chantSeq(CHANT[aw],tp===4?4:0).map(e=>Object.assign({},e,{pn:.75}));
+        chantRender(ac,CB(),ac.currentTime+.05,sq,vol*.9,Math.min(1,crl()+.15))}
         const an=O.names[aw]||'',ag=an;
         S.chantTx={t:0,tx:ag+'! '+ag+'!  (AWAY END ANSWERS)',c:flareCol(aw)};
       }catch(e){}},dur);
     }
   }
+  if(!rep&&!(O.duel&&S.derby)&&S.awk&&!S.demo&&!S.tr){const lead=S.hm>=0&&M&&M.teams&&S.score[M.teams.indexOf(S.hm)===0?1:0]>S.score[M.teams.indexOf(S.hm)===0?0:1];if(Math.random()<(lead?.7:.32))awayAnswer(tp,vol,lead)}
   if(!rep&&!S.demo&&!S.tr&&Math.random()<.55)S.cmem={tp:tp,at:Date.now()+45000+Math.random()*90000};
   const nm=O.names[S.hm]||'',n=nm;
   S.chantTx={t:0,tx:['OLE OLE OLE OLE',n+'! '+n+'!',n+' - '+n+' - '+n,'GO GO GO GO',n+' - LA LA LA LA',n+'!  ...  '+n+'!'][tp],c:flareCol(S.hm)};
-  if((rep|0)<((S.cr||0)>.6?2:1)&&!S.demo)setTimeout(()=>{if(S.mode==='play'&&!S.pause&&!S.sp)chantFx((rep|0)+1)},chDur(tp)+350);
+  if((rep|0)<(crl()>.6?2:1)&&!S.demo)setTimeout(()=>{if(S.mode==='play'&&!S.pause&&!S.sp)chantFx((rep|0)+1)},chDur(tp)+350);
 }
 const STAD=[
   {bg:'#34091a',shirts:['#e9dfcf','#d63848','#8d1a2c','#f2a3ab','#ffd400','#2b3cff'],dens:100},
@@ -6302,6 +6402,8 @@ const INSTR=[
  ['MANAGER CAREER (10.0)','Competitions > Manager Career: pick a club and play whole league seasons. You earn budget for each result (win 3, draw 1, plus 1 for scoring three). Spend 2 to train a player (his weakest skill goes up one, twice per season each) and 5 to sign a star in the transfer window (open at the start of the season and at mid-season); sell a player for 3. Between seasons the young improve and veterans decline or retire. The board sets a target position that tightens every year. Switch it off with Options > Manager Career.'],
  ['HALL OF FAME AND HISTORY (10.0)','Records and Extras > Hall of Fame keeps your personal bests: biggest win, fastest goal, longest unbeaten run, longest-range goal, most goals in a match, hat-tricks, tutorial stars, achievements and stickers. Match History keeps the last 40 matches with scorers and a written match story, also shown on the full-time screen. Options: Match Story and History, Hall of Fame Records.'],
  ['CLUB CREATOR AND FORMATIONS (10.0)','Team and Players > Club Creator: pick any club slot, name it, make a badge from up to three letters in four styles, roll random kit colours or a random squad with 1980s shirt numbers, then fine-tune in the editors. Tactics Board > Formation Library: save a formation into three slots, load it onto either team, mirror it left to right or copy team 1 to team 2.'],
+ ['NEW IN 10.76','AWAY END ANSWERS: after the home chant the visiting block sometimes sings back, louder when they lead. WEATHER SOUND: rain, gusting wind and storm thunder now sit in the mix. HALF TIME: the crowd reacts to the score and to the referee\'s mistakes as he leads the teams off. ADDED TIME: home fans whistle to hurry the referee when ahead and roar when behind. SUBSTITUTES come on with a short burst of extra pace and sometimes a sulk from the man who goes off. CAPTAINS take late, tight penalties for their AI team. WET SET PIECES: the ball sometimes slips off the taker\'s boot on corners and free kicks. GROUND QUIRK LINES: commentary about each stadium\'s atmosphere, pitch and wind.'],
+ ['NEW IN 10.75','LIVELY STANDS ALL MATCH LONG: the crowd now has its own slow-moving mood (tension late on, close scores, derbies, pressure near a goal, slow swells) instead of dropping to a flat murmur seconds after each event. Chants come at random intervals and rarely repeat; the ambient sound changes texture every few minutes (balance, pitch, brightness, stereo width); and the stands react to the play: oooh on shots, applause on saves, a groan on misses, whistles for fouls against the home side.'],
  ['NEW IN 10.74','BOTTLES come only from the fans of the LOSING team (away fans in the away block; fines go to the throwing club). REFEREE BANNERS: bad decisions bring banners and a chant (REF OUT, WHO PAID THE REF?, plus Greek insults). STADIUM ACOUSTICS differ per ground; WHISTLES vary (short for fouls and offside, long for penalties, triple for cards, pitch follows referee strictness); CROWD MEMORY: a chant sometimes comes back later from the terrace. KEEPER VOLLEYS: keepers sometimes drop the ball and volley it long to an attacker. WIND: AI corners and free kicks now allow for strong wind. DUMMY RUNS over free kicks, and MANAGER GESTURES (waving the team on, calming it down) give small momentum nudges.'],
  ['NEW IN 10.73','HANDSHAKES: players now step in and shake hands with a bent elbow at chest height, with a gentle pump, in the walk-out and at full time. KEEPER FREE KICK: when a keeper wins a free kick after being harassed, the human player can now actually take it (the keeper used to dive instead of kicking). SOUND: the crowd bed is now made of long overlapping slices of the real crowd (different slice, speed and position each time) mixed with a drifting synthetic murmur, plus random small crowd moments (gasps, handclaps, a lone whistle, fragments of chants), and every goal roar is slightly different. AIM AID: the shooting assist is weaker on MEDIUM and much weaker on HIGH (still off on MASTER).'],
  ['NEW IN 10.72','MENU HINT LINE: a short description under the highlighted entry in the main, pause and all options menus (about 300 entries). Switch it off with MENU HINT LINE in the options.'],
@@ -8825,7 +8927,7 @@ function emptyTick(){
   const vol=L_VOL[O.sound]||0;if(!vol)return;
   if(S.t>(S.esT||0)){S.esT=S.t+(260+Math.random()*520|0);if(S.owner||Math.hypot(ball.vx,ball.vy)>1.2)emptyShout(vol)}
 }
-function extraTick(){skTick();emptyTick();memTick();
+function extraTick(){skTick();emptyTick();memTick();quirkTick();
   if(S.mode==='play'&&!S.snSay&&(S.wea===4||S.surf===5)&&S.clock<30&&!S.demo&&!S.tr&&!S.menu.length){S.snSay=1;say(S.wea===4?'SNOW IS FALLING OVER THE STADIUM - THEY ARE PLAYING WITH THE ORANGE BALL':'THE PITCH IS FROZEN HARD - THE BALL WILL BOUNCE AND THE PLAYERS WILL SLIP')}
   pinsTick();ldTick();rvTick();scufTick();psyTick();rlTick();
   if(S.colF){const c=S.colF;S.colF=null;if(S.mode==='play'&&!S.pause&&!S.sp&&!S.replay&&players.includes(c.p)&&players.includes(c.v)){say(c.r);S.colNow=1;try{foul(c.p,c.v,false,1)}finally{S.colNow=0}}}
@@ -9165,7 +9267,7 @@ let Tcup=null,Tleague=null;
 function toMenu(stack){
   if(NET.role)netClose();S.so=null;S.soRes=null;
   if(PC&&PC.save){O.club=PC.save;PC.save=null}
-  S.hintT=0;S.pud=null;S.pw=0;S.spl=null;S.rpl=null;S.hmap=null;S.kml=[];S.plan=[0,0];S.trap=[0,0];S.ctr=null;S.spr=null;S.sprT=null;S.sprF=null;S.wallN=0;S.pstDone=0;S.pk=null;S.prevOw=null;S.chantTx=null;S.cmem=null;S.mgr=null;S.ld=null;S.fc=null;S.drk=null;S.dbkD=null;S.dbkOn=null;S.hole=null;S.gsm=null;S.shoe=null;S.bwr=0;S.stpT=0;S.dfT=0;S.rv=null;S.scuf=null;S.med=null;S.offW=null;S.crT=0;S.mgB=[0,0];S.og=null;S.prs=null;S.adv=null;S.mom=0;S.bch=null;S.lit=0;S.litF=0;S.tr=null;S.derby=null;S.red=[];S.reds=[];S.mul=[1,1];S.ban=[0,0];
+  S.hintT=0;S.pud=null;S.pw=0;S.spl=null;S.rpl=null;S.hmap=null;S.kml=[];S.plan=[0,0];S.trap=[0,0];S.ctr=null;S.spr=null;S.sprT=null;S.sprF=null;S.wallN=0;S.pstDone=0;S.pk=null;S.prevOw=null;S.chantTx=null;S.cmem=null;S.qkAt=null;S.qkN=0;S.addLd=0;S.chAt=null;S.cbv=null;S.cbW=null;S.ph=null;S.chH=[];S.phAt=0;S.mgr=null;S.ld=null;S.fc=null;S.drk=null;S.dbkD=null;S.dbkOn=null;S.hole=null;S.gsm=null;S.shoe=null;S.bwr=0;S.stpT=0;S.dfT=0;S.rv=null;S.scuf=null;S.med=null;S.offW=null;S.crT=0;S.mgB=[0,0];S.og=null;S.prs=null;S.adv=null;S.mom=0;S.bch=null;S.lit=0;S.litF=0;S.tr=null;S.derby=null;S.red=[];S.reds=[];S.mul=[1,1];S.ban=[0,0];
   S.street=0;HU=[];S.flip=0;S.half=0;S.score=[0,0];S.clock=0;S.halfLen=1;S.mode='menu';S.paused=false;S.after=null;
   S.menu=stack;S.edit=null;S.msg='';S.msgT=0;S.pause=0;clearWeather();S.pso=null;S.penT=0;S.dog=null;
   updateHum();reset(0);
@@ -9284,7 +9386,7 @@ function beginMatch(teams,spec,skill,hcap){
   S.score=hcap?hcap.slice():[0,0];S.diff=skill;S.tr=null;
   setWeather();S.st=newStats();
   S.derby=derbyOf(teams[0],teams[1]);S.subs=O.rsub?[99,99]:[3,3];S.bu={};S.rsT=0;
-  S.hintT=0;S.pud=null;S.pw=0;S.spl=null;S.rpl=null;S.hmap=null;S.kml=[];S.plan=[0,0];S.trap=[0,0];S.ctr=null;S.spr=null;S.sprT=null;S.sprF=null;S.wallN=0;S.pstDone=0;S.pk=null;S.prevOw=null;S.chantTx=null;S.cmem=null;S.mgr=null;S.ld=null;S.fc=null;S.drk=null;S.dbkD=null;S.dbkOn=null;S.hole=null;S.gsm=null;S.shoe=null;S.bwr=0;S.stpT=0;S.dfT=0;S.rv=null;S.scuf=null;S.med=null;S.offW=null;S.crT=0;S.mgB=[0,0];S.og=null;S.prs=null;S.adv=null;S.mom=0;S.bch=null;S.lit=0;S.litF=0;S.red=[];S.reds=[];S.mul=[1,1];S.ban=[0,0];
+  S.hintT=0;S.pud=null;S.pw=0;S.spl=null;S.rpl=null;S.hmap=null;S.kml=[];S.plan=[0,0];S.trap=[0,0];S.ctr=null;S.spr=null;S.sprT=null;S.sprF=null;S.wallN=0;S.pstDone=0;S.pk=null;S.prevOw=null;S.chantTx=null;S.cmem=null;S.qkAt=null;S.qkN=0;S.addLd=0;S.chAt=null;S.cbv=null;S.cbW=null;S.ph=null;S.chH=[];S.phAt=0;S.mgr=null;S.ld=null;S.fc=null;S.drk=null;S.dbkD=null;S.dbkOn=null;S.hole=null;S.gsm=null;S.shoe=null;S.bwr=0;S.stpT=0;S.dfT=0;S.rv=null;S.scuf=null;S.med=null;S.offW=null;S.crT=0;S.mgB=[0,0];S.og=null;S.prs=null;S.adv=null;S.mom=0;S.bch=null;S.lit=0;S.litF=0;S.red=[];S.reds=[];S.mul=[1,1];S.ban=[0,0];
   if(M.kind==='league'){const t=tourOf('league');for(const tm of[0,1]){const c=teams[tm];S.mul[tm]=(1-.1*(t.fat[c]||0))*(1+.04*formLine(t,c).v);S.ban[tm]=(t.susp[c]||0)>0?1:0}}
   if(S.derby&&S.stad===0)S.stad=1;
   players=[];S.rev=revengeOf(teams[0],teams[1]);
@@ -9844,11 +9946,23 @@ function applyTalk(){
   }
   S.talk=tk;
 }
+function crowdHT(){
+  try{if(S.demo||S.tr||S.pso||S.dc||S.hm<0||!M||!M.teams)return;
+    const hi=M.teams.indexOf(S.hm),d=hi>=0?S.score[hi]-S.score[1-hi]:0,ref=(S.rmN|0)>=2&&S.rmist&&S.rmist.tm===S.hm;
+    S.rcAt=0;
+    if(S.half>=1&&S.clock<S.halfLen*.5)return;
+    if(ref){setTimeout(()=>{crowdReact('foul');say('THE REFEREE LEAVES TO A CHORUS OF WHISTLES - THE FANS HAVE NOT FORGIVEN HIS MISTAKES');banReact('ref',2)},900)}
+    else if(d<0){setTimeout(()=>{booFx();say('THE HOME FANS WHISTLE AS THE TEAMS LEAVE - THEY EXPECTED MORE')},1000)}
+    else if(d>0){setTimeout(()=>{applause(4,.1);say('THE REFEREE AND THE PLAYERS WALK OFF TO APPLAUSE FROM THE HOME STANDS')},1000)}
+    else setTimeout(()=>say('THE REFEREE LEADS THE TEAMS OFF - A POLITE RIPPLE OF APPLAUSE'),1000);
+  }catch(e){}
+}
 function endHalf(){
   kml('HALF TIME '+S.score[0]+'-'+S.score[1]);
   paSay('THE REFEREE HAS ENDED THE HALF - '+cn(0)+' '+S.score[0]+', '+cn(1)+' '+S.score[1],60);
   if(O.pax&&S.hm>=0){const nm=(O.names||[]).filter(x=>x&&x!==cn(0)&&x!==cn(1));if(nm.length>3){const a=nm.slice().sort(()=>Math.random()-.5);paSay('AND NOW SOME OTHER SCORES: '+a[0]+' '+((Math.random()*4)|0)+', '+a[1]+' '+((Math.random()*3)|0)+' - '+a[2]+' '+((Math.random()*3)|0)+', '+a[3]+' '+((Math.random()*3)|0),320)}}
   if(!S.demo&&!S.tr)applause(3,.09);
+  crowdHT();
   for(const h of HU)h.charging=false;
   if(S.dc){dcEnd();return}
   if(S.half===0){
@@ -11985,7 +12099,7 @@ function buildMenu(m){
   case'about':
     sp.title='ABOUT KICKOFF 6128';sp.w=330;
     sp.lines=['AN ORIGINAL FIVE-A-SIDE FOOTBALL GAME','A TRIBUTE TO MATCH DAY II','AND THE 8-BIT CLASSICS OF THE AMSTRAD CPC','',
-      'VERSION 10.74','ONE FILE. NO ASSETS. PURE CANVAS.','','CREATED BY M. SOFOPOULOS','MSOFOPOULOS@GMAIL.COM','BUILT WITH CLAUDE','',
+      'VERSION 10.76','ONE FILE. NO ASSETS. PURE CANVAS.','','CREATED BY M. SOFOPOULOS','MSOFOPOULOS@GMAIL.COM','BUILT WITH CLAUDE','',
       'CLUB NAMES ARE USED FOR FUN ONLY','AND ARE NOT AFFILIATED OR OFFICIAL'].concat(ERRL?[''].concat(wrapTxt('LAST ERROR: '+ERRL,46)):[]);
     I.push({k:'act',label:'THE 10.0 STORY',fn:()=>goMenu('ten')});
     I.push({k:'act',label:'BACK',fn:back});
@@ -12474,7 +12588,7 @@ let instEv=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e});
 addEventListener('appinstalled',()=>{instEv=null});
 try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{})})}catch(e){}
-const APPV='10.74';
+const APPV='10.76';
 const UPD={nw:'',st:'',ck:0};
 function updNewer(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<4;i++){const p=x[i]||0,q=y[i]||0;if(p!==q)return p>q}return false}
 async function updCheck(manual){

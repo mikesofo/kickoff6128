@@ -34,6 +34,20 @@ Kickoff 6128 is an original tribute to *Match Day II* on the Amstrad CPC. It use
 
 ## Release notes
 
+### 10.76
+- AWAY END ANSWERS: after the home chant the visiting block sometimes sings back, louder when they lead.
+- WEATHER SOUND: rain, gusting wind and storm thunder now sit in the mix.
+- HALF TIME: the crowd reacts to the score and to the referee's mistakes as he leads the teams off.
+- ADDED TIME: home fans whistle to hurry the referee when ahead and roar when behind.
+- SUBSTITUTES come on with a short burst of extra pace and sometimes a sulk from the man who goes off.
+- CAPTAINS take late, tight penalties for their AI team.
+- WET SET PIECES: the ball sometimes slips off the taker's boot on corners and free kicks.
+- GROUND QUIRK LINES: commentary about each stadium's atmosphere, pitch and wind.
+
+### 10.75
+- LIVELY STANDS ALL MATCH LONG: the crowd now has its own slow-moving mood (tension late on, close scores, derbies, pressure near a goal, slow swells) instead of dropping to a flat murmur seconds after each event.
+- Chants come at random intervals and rarely repeat; the ambient sound changes texture every few minutes (balance, pitch, brightness, stereo width); and the stands react to the play: oooh on shots, applause on saves, a groan on misses, whistles for fouls against the home side.
+
 ### 10.74
 - BOTTLES come only from the fans of the LOSING team (away fans in the away block; fines go to the throwing club).
 - REFEREE BANNERS: bad decisions bring banners and a chant (REF OUT, WHO PAID THE REF?, plus Greek insults).
