@@ -1860,14 +1860,19 @@ function airLean(p){
   return 0;
 }
 function jump(p,v){if(p.jz>0||p.jv>0||p.dive)return false;p.jv=v||3.6;p.jz=.01;return true}
+function htOf(p){
+  if(p.ht==null){let h=0;const k=(p.nm||'')+'#'+(p.num||p.i||0);for(let i=0;i<k.length;i++)h=(h*31+k.charCodeAt(i))|0;
+    p.ht=.93+((Math.abs(h)%14)*.011)+(p.gk?.04:0)+((p.i===1||p.i===2)&&!p.gk?.02:0)}
+  return p.ht;
+}
 function headStep(){
   for(const p of players){
     if(p.jz>0||p.jv>0){
       p.jz+=p.jv;p.jv-=.36;
       if(p.jz<=0){p.jz=0;p.jv=0}
     }
-    if(p.jz>2.5&&!p.gk&&p.cd<=0&&ball.z>p.jz*.4+5&&ball.z<p.jz+24&&dist(p,ball)<10){
-      const rivals=players.filter(q=>q!==p&&!q.gk&&q.cd<=0&&q.jz>2.5&&ball.z>q.jz*.4+5&&ball.z<q.jz+24&&dist(q,ball)<10);
+    if(p.jz>2.5&&!p.gk&&p.cd<=0&&ball.z>p.jz*.4+5&&ball.z<p.jz+24+(htOf(p)-1)*70&&dist(p,ball)<10){
+      const rivals=players.filter(q=>q!==p&&!q.gk&&q.cd<=0&&q.jz>2.5&&ball.z>q.jz*.4+5&&ball.z<q.jz+24+(htOf(q)-1)*70&&dist(q,ball)<10);
       if(rivals.length&&O.cnc&&!S.tr&&!S.pso&&!S.demo&&!S.dc&&!S.replay&&Math.random()<.1*evF()){
         const grp=[p,rivals[0]];
         for(const q of grp){q.dive={t:0,dur:12,vx:0,vy:0,dir:Math.random()<.5?1:-1};q.fall=70;q.cd=70;q.vx=q.vy=0;q.jz=0;q.jv=0}
@@ -1875,8 +1880,9 @@ function headStep(){
         say(pick(['A SICKENING CLASH OF HEADS! BOTH PLAYERS ARE DOWN','OUCH! TWO PLAYERS GO UP FOR THE HEADER AND COLLIDE HEAD ON']));vib([80,30,80]);
         concuss(grp[Math.random()<.5?0:1]);continue}
       if(rivals.length){
-        const sc=q=>-Math.abs(q.jz-(ball.z-7))*.9-dist(q,ball)*.15+(q.st==null?1:q.st)*.8+Math.random()*1.6;
+        const sc=q=>-Math.abs(q.jz-(ball.z-7))*.9-dist(q,ball)*.15+(q.st==null?1:q.st)*.8+(htOf(q)-1)*34+Math.random()*1.6;
         let best=p,bs=sc(p);for(const q of rivals){const v=sc(q);if(v>bs){bs=v;best=q}}
+        {const lo=best===p?rivals[0]:p;if(!S.demo&&!S.tr&&Math.random()<.35&&S.t-(S.htcT||-999)>900){S.htcT=S.t;const d=htOf(best)-htOf(lo);if(d>.05)say(pick(['THE TALLER '+pname(best)+' RISES ABOVE HIM','HE HAS THE HEIGHT AND THE REACH - '+pname(best)+' WINS IT IN THE AIR','TOO TALL FOR HIM - '+pname(lo)+' IS OUTJUMPED']));else if(d<-.05)say(pick(['DESPITE THE HEIGHT DISADVANTAGE, '+pname(best)+' GETS THERE FIRST','TIMING BEATS HEIGHT - '+pname(best)+' WINS THE HEADER']))}}
         if(best!==p){p.cd=14;p.vx*=.3;p.vy*=.3;if(Math.random()<.5)S.msg='HEADER DUEL LOST';S.msgT=30;continue}
         for(const q of rivals){q.cd=14;q.vx*=.3;q.vy*=.3}
         if(Math.random()<.5){S.msg='WINS THE HEADER';S.msgT=30}
@@ -4343,6 +4349,15 @@ function step(){
     if(S.ban[tt]&&p.i===4)sm*=.9;
     if(O.fsp&&!p.gk&&!S.tr&&!p.ref)sm*=fspMul(p);
     if(O.wear&&S.wear&&!S.pso){const sp=Math.hypot(p.vx,p.vy);if(sp>.05){const w0=wearAt(p.x,p.y);wearAdd(p.x,p.y,(S.wet?.00048:.0003)*sp*(p.fall>0||p.dive?4:1)*(Math.abs(p.x-(p.x<CX?X0:X1))<30?1.6:1));sm*=1-.09*w0*(S.wet?1.4:1);if(O.mud&&S.wet&&w0>.6&&sp>1.9&&!p.dive&&!(p.fall>0)&&!p.gk&&!p.ref&&p.tm<2&&!S.demo&&!S.tr&&!S.pause&&Math.random()<.0012*(w0-.55)){p.dive={t:0,dur:12,vx:0,vy:0,dir:Math.random()<.5?1:-1};p.fall=32;p.cd=32;p.vx=p.vy=0;if(Math.random()<.4)say(pick(['HE SLIPS IN THE MUD','THE GOALMOUTH IS A QUAGMIRE','HE LOSES HIS FOOTING ON THE CHURNED PITCH']))}}}
+    if(O.wear&&S.wear&&!S.tr&&!S.demo&&!S.pso&&!S.sp&&!p.gk&&!p.ref&&!(p.fall>0)&&!p.dive&&!p.jz&&S.mode==='play'&&NET.role!=='guest'){
+      const sp1=Math.hypot(p.vx,p.vy);
+      if(sp1>.85){const rg=wearAt(p.x,p.y)+(S.surf===1?.3:0)+(S.hp===2?.15:0)+(S.wet?.08:0)+((p.st!=null&&p.st<.3)?.1:0)-.45;
+        if(rg>0&&Math.random()<rg*.00016*sp1){
+          p.dive={t:0,dur:12,vx:0,vy:0,dir:Math.random()<.5?1:-1};p.fall=22;p.cd=26;p.vx=p.vy=0;
+          if(S.owner===p){S.owner=null;ball.vx+=p.fx*.8;ball.vy+=p.fy*.8}
+          if(S.t-(S.potT||-9999)>2400){S.potT=S.t;say(pick(['THE PITCH LOOKS LIKE A POTATO FIELD - '+pname(p)+' HAS GONE OVER','A BAD BOUNCE OF THE TURF - '+pname(p)+' TRIPS ON A DIVOT','THIS PITCH IS A DISGRACE - '+pname(p)+' STUMBLES ON THE UNEVEN GRASS','IT IS A CABBAGE PATCH OUT THERE - '+pname(p)+' LOSES HIS FEET','THE GROUNDSTAFF HAVE SOME WORK TO DO - '+pname(p)+' IS TRIPPED BY THE TURF']))}
+        }}
+    }
     p.x=clamp(p.x+p.vx*sm,X0+2,X1-2);p.y=clamp(p.y+p.vy*sm,Y0+3,Y1);
     {const sp0=Math.hypot(p.vx,p.vy);p.an+=O.tir&&!p.gk&&p.st!=null&&p.st<.3?sp0*.75:(O.tir&&p.limp>0?sp0*(.45+.55*Math.max(0,Math.sin(p.an))):sp0);if(p.limp>0)p.limp--}
   }
@@ -6402,6 +6417,7 @@ const INSTR=[
  ['MANAGER CAREER (10.0)','Competitions > Manager Career: pick a club and play whole league seasons. You earn budget for each result (win 3, draw 1, plus 1 for scoring three). Spend 2 to train a player (his weakest skill goes up one, twice per season each) and 5 to sign a star in the transfer window (open at the start of the season and at mid-season); sell a player for 3. Between seasons the young improve and veterans decline or retire. The board sets a target position that tightens every year. Switch it off with Options > Manager Career.'],
  ['HALL OF FAME AND HISTORY (10.0)','Records and Extras > Hall of Fame keeps your personal bests: biggest win, fastest goal, longest unbeaten run, longest-range goal, most goals in a match, hat-tricks, tutorial stars, achievements and stickers. Match History keeps the last 40 matches with scorers and a written match story, also shown on the full-time screen. Options: Match Story and History, Hall of Fame Records.'],
  ['CLUB CREATOR AND FORMATIONS (10.0)','Team and Players > Club Creator: pick any club slot, name it, make a badge from up to three letters in four styles, roll random kit colours or a random squad with 1980s shirt numbers, then fine-tune in the editors. Tactics Board > Formation Library: save a formation into three slots, load it onto either team, mirror it left to right or copy team 1 to team 2.'],
+ ['NEW IN 10.77','PLAYER HEIGHT: every player has a height; taller players reach higher and win more aerial duels, and the commentary notices when height (or timing against it) decides a header. ROUGH TURF: on worn, muddy or badly prepared pitches sprinting players can trip on the uneven grass and lose the ball, with commentary like POTATO FIELD and CABBAGE PATCH (needs PITCH WEAR on). TITLE POSTER: a rotating NEW strip shows recent features.'],
  ['NEW IN 10.76','AWAY END ANSWERS: after the home chant the visiting block sometimes sings back, louder when they lead. WEATHER SOUND: rain, gusting wind and storm thunder now sit in the mix. HALF TIME: the crowd reacts to the score and to the referee\'s mistakes as he leads the teams off. ADDED TIME: home fans whistle to hurry the referee when ahead and roar when behind. SUBSTITUTES come on with a short burst of extra pace and sometimes a sulk from the man who goes off. CAPTAINS take late, tight penalties for their AI team. WET SET PIECES: the ball sometimes slips off the taker\'s boot on corners and free kicks. GROUND QUIRK LINES: commentary about each stadium\'s atmosphere, pitch and wind.'],
  ['NEW IN 10.75','LIVELY STANDS ALL MATCH LONG: the crowd now has its own slow-moving mood (tension late on, close scores, derbies, pressure near a goal, slow swells) instead of dropping to a flat murmur seconds after each event. Chants come at random intervals and rarely repeat; the ambient sound changes texture every few minutes (balance, pitch, brightness, stereo width); and the stands react to the play: oooh on shots, applause on saves, a groan on misses, whistles for fouls against the home side.'],
  ['NEW IN 10.74','BOTTLES come only from the fans of the LOSING team (away fans in the away block; fines go to the throwing club). REFEREE BANNERS: bad decisions bring banners and a chant (REF OUT, WHO PAID THE REF?, plus Greek insults). STADIUM ACOUSTICS differ per ground; WHISTLES vary (short for fouls and offside, long for penalties, triple for cards, pitch follows referee strictness); CROWD MEMORY: a chant sometimes comes back later from the terrace. KEEPER VOLLEYS: keepers sometimes drop the ball and volley it long to an attacker. WIND: AI corners and free kicks now allow for strong wind. DUMMY RUNS over free kicks, and MANAGER GESTURES (waving the team on, calming it down) give small momentum nudges.'],
@@ -7841,6 +7857,8 @@ function drawTitle(t){
   g.fillStyle='#c4281c';g.fillText('KICKOFF',x0+2,16);g.fillStyle='#7a1010';g.fillText('6128',x0+w1+16,16);
   g.fillStyle='#ffd400';g.fillText('KICKOFF',x0,14);g.fillStyle='#ff4a3d';g.fillText('6128',x0+w1+14,14);
   g.restore();
+  {const NW=['LIVING CROWDS THAT NEVER GO QUIET','KEEPER VOLLEYS AND WIND-BENT CORNERS','REFEREE BANNERS AND GREEK TERRACE WIT','TALL PLAYERS WIN HEADERS, POTATO PITCHES TRIP THEM','AWAY ENDS SING BACK','RAIN, WIND AND THUNDER IN THE STANDS'],i=((t/230)|0)%NW.length,fa=Math.min(1,Math.min(t%230,229-t%230)/18);
+   g.fillStyle='rgba(5,8,24,'+(.62*fa)+')';g.fillRect(0,214,W,11);g.globalAlpha=fa;g.textAlign='center';g.font='700 6px Silkscreen,monospace';g.fillStyle='#7de8ff';g.fillText('NEW: '+NW[i],W/2,217);g.globalAlpha=1}
   /* footer */
   g.fillStyle='rgba(5,8,24,.78)';g.fillRect(0,228,W,28);g.fillStyle='#ffd400';g.fillRect(0,228,W,2);
   g.textAlign='center';g.font='700 8px Silkscreen,monospace';g.fillStyle='#fff4d6';g.fillText('FIVE-A-SIDE. ONE SCREEN. NO MERCY.',W/2,234);
@@ -12099,7 +12117,7 @@ function buildMenu(m){
   case'about':
     sp.title='ABOUT KICKOFF 6128';sp.w=330;
     sp.lines=['AN ORIGINAL FIVE-A-SIDE FOOTBALL GAME','A TRIBUTE TO MATCH DAY II','AND THE 8-BIT CLASSICS OF THE AMSTRAD CPC','',
-      'VERSION 10.76','ONE FILE. NO ASSETS. PURE CANVAS.','','CREATED BY M. SOFOPOULOS','MSOFOPOULOS@GMAIL.COM','BUILT WITH CLAUDE','',
+      'VERSION 10.77','ONE FILE. NO ASSETS. PURE CANVAS.','','CREATED BY M. SOFOPOULOS','MSOFOPOULOS@GMAIL.COM','BUILT WITH CLAUDE','',
       'CLUB NAMES ARE USED FOR FUN ONLY','AND ARE NOT AFFILIATED OR OFFICIAL'].concat(ERRL?[''].concat(wrapTxt('LAST ERROR: '+ERRL,46)):[]);
     I.push({k:'act',label:'THE 10.0 STORY',fn:()=>goMenu('ten')});
     I.push({k:'act',label:'BACK',fn:back});
@@ -12588,7 +12606,7 @@ let instEv=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e});
 addEventListener('appinstalled',()=>{instEv=null});
 try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{})})}catch(e){}
-const APPV='10.76';
+const APPV='10.77';
 const UPD={nw:'',st:'',ck:0};
 function updNewer(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<4;i++){const p=x[i]||0,q=y[i]||0;if(p!==q)return p>q}return false}
 async function updCheck(manual){

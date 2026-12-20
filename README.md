@@ -34,6 +34,11 @@ Kickoff 6128 is an original tribute to *Match Day II* on the Amstrad CPC. It use
 
 ## Release notes
 
+### 10.77
+- PLAYER HEIGHT: every player has a height; taller players reach higher and win more aerial duels, and the commentary notices when height (or timing against it) decides a header.
+- ROUGH TURF: on worn, muddy or badly prepared pitches sprinting players can trip on the uneven grass and lose the ball, with commentary like POTATO FIELD and CABBAGE PATCH (needs PITCH WEAR on).
+- TITLE POSTER: a rotating NEW strip shows recent features.
+
 ### 10.76
 - AWAY END ANSWERS: after the home chant the visiting block sometimes sings back, louder when they lead.
 - WEATHER SOUND: rain, gusting wind and storm thunder now sit in the mix.
