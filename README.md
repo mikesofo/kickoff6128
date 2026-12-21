@@ -34,6 +34,10 @@ Kickoff 6128 is an original tribute to *Match Day II* on the Amstrad CPC. It use
 
 ## Release notes
 
+### 10.79
+- JUMP AND DIVE ANIMATION: jumps now have phases - a crouch at take-off, a knee-driving rise with the trailing leg back, a tucked apex, reaching legs and lowered arms on the way down, and a bent-knee landing that absorbs the impact (outfielders and keepers).
+- Keeper dives start upright and stretch into the dive, with the arms reaching out progressively, instead of snapping flat at once.
+
 ### 10.78
 - REALISTIC TURNING (new option, on by default): fast runners now need room to turn.
 - The quicker the sprint and the sharper the turn, the wider the arc, and tired players or wet grass turn wider still (no more instant 180s at full speed).

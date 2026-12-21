@@ -5599,12 +5599,12 @@ function drawParts(){if(!PTX.length)return;g.save();for(let i=PTX.length-1;i>=0;
   if(q.t>q.l){PTX.splice(i,1);continue}const pp=P(q.x,q.y,q.z);g.globalAlpha=(1-q.t/q.l)*.85;g.fillStyle=q.c;g.fillRect(pp[0]-.7,pp[1]-.7,1.4,1.4)}g.restore()}
 function drawDive(p,x,y,k){
   const d=p.dive,s=d.dir,hx=-SHR*s,hy=KY*s;
-  const fl=d.t<d.dur,gu=(!fl&&p.fall>0&&p.fall<=16)?p.fall/16:1,tum=(!p.gk&&fl)?(1-d.t/d.dur)*2.4*s:0,push=d.t<2?-1.2:0,ex=fl?3.2:0;
+  const fl=d.t<d.dur,k0=d.t<d.dur?Math.min(1,(d.t+1)/5):1,gu=(!fl&&p.fall>0&&p.fall<=16)?p.fall/16:1,tum=(!p.gk&&fl)?(1-d.t/d.dur)*2.4*s:0,push=d.t<2?-1.2:0,ex=fl?3.2*k0:0;
   if(!fl&&!d.ld){d.ld=1;ptx(p.x,p.y,7,'#4a9a3a',.7,1.2,1)}
   const lift=(fl?Math.sin(d.t/d.dur*Math.PI)*8:0)+(p.jz||0)*.6;
   g.fillStyle='rgba(0,0,0,.32)';g.beginPath();g.ellipse(x,y-.5,9,1.8,0,0,6.2832);g.fill();
   g.save();g.translate(x,y-4.5-lift+push-(1-gu)*2.5);
-  g.rotate(Math.atan2(hx>=0?hy:-hy,hx>=0?hx:-hx));g.scale(hx>=0?1:-1,1);g.rotate(tum-(1-gu)*.9);
+  g.rotate(Math.atan2(hx>=0?hy:-hy,hx>=0?hx:-hx));g.scale(hx>=0?1:-1,1);g.rotate(tum-(1-gu)*.9-(1-k0)*(p.gk?1.25:.7));
   const B=[
     [-13,-2.6,6.5,1.7,k.sock],[-13,.9,6.5,1.7,k.sock],[-14.4,-2.8,2,2.1,'#111'],[-14.4,.7,2,2.1,'#111'],
     [-7.5,-3,5.5,6,k.shorts],[-3,-3.4,8,6.8,k.shirt],[-3,.4,8,3,k.shade],...(k.st?[[-1.6,-3.4,1.3,6.8,k.st],[1.6,-3.4,1.3,6.8,k.st]]:[]),[1.2,-3.4,1,6.8,k.trim],
@@ -5760,6 +5760,12 @@ function drawP0(p){
   const gu=ph/(2*PI),lg=[gait(gu),gait(gu+.5)];
   let cut=0,cutH=0;const run=A>0&&!up&&!(p.cd>=15&&!p.gk),bob=run?(.5-.5*Math.cos(4*PI*(gu-.2)))*2.2*A:(A===0&&!up&&!(p.cd>=15&&!p.gk)?(Math.sin(S.t*(tired?.22:.07)+p.i*1.7+p.tm)*.5+.5)*(tired?.9:.45):0);let lean=run?A*(1.55+.7*(1-Math.min(1,p.rmp||0))):(tired?.9:0);
   let crouch=turnK*1.1+(gr?1.1:0)+(tired?.7:0),hdx=0,hdy=0,hsh=0;const sway=run?Math.sin(ph)*.4*A:0;
+  let jRise=0,jFall=0,jTake=0,jLand=0;
+  {const jz=p.jz||0;if(p.jzT!==S.t){p.jzT=S.t;p.jzV=jz-(p.jzP||0);if((p.jzP||0)>1.2&&jz<=.3)p.lndT=S.t;p.jzP=jz}
+   const jv=p.jzV||0;
+   if(jz>.3){if(jv>.5)jRise=1;else if(jv<-.5)jFall=Math.min(1,(-jv-.5)/1.5);if(jRise&&jz<3.2)jTake=1}
+   else if(p.lndT!=null&&S.t-p.lndT<11&&!p.dive&&!(p.fall>0)){jLand=1-(S.t-p.lndT)/11}
+   if(jTake)crouch+=1.3;if(jLand){crouch+=2.1*jLand;lean+=.45*jLand}}
   if(brk&&run){lean=-1.7*brk;crouch+=.5*brk}
   if(drib){lean+=.35;hdx+=.5;hdy+=.7;crouch+=.3}
   if(sad){hdy+=1.1;lean+=.7}
@@ -5774,7 +5780,8 @@ function drawP0(p){
   else if(brk>.3&&A>0&&(p.jz||0)<1.2){lg[0].fx=5.5*brk;lg[0].lf=0;lg[0].th=-.35;lg[1].fx=2*brk;lg[1].lf=0;lg[1].th=-.2}
   else if(gr){lg[0].fx=-2.3+lg[0].fx*.35;lg[0].lf=0;lg[1].fx=2.3+lg[1].fx*.35;lg[1].lf=0;lg[0].th=lg[1].th=0}
   else if(p.cd>=7&&p.cd<15&&!p.gk&&A<.5){const u=(p.cd-7)/8;lg[0].fx=8*u*u;lg[0].lf=2*u;lg[0].th=.3*u}
-  else if((p.jz||0)>1.2){lg[0].fx=3;lg[0].lf=3.6;lg[1].fx=-1;lg[1].lf=1.6}
+  else if((p.jz||0)>1.2){if(jTake){lg[0].fx=1.5;lg[0].lf=1.2;lg[1].fx=-1.5;lg[1].lf=.6}else if(jRise){lg[0].fx=2.8;lg[0].lf=5.2;lg[1].fx=-3.2;lg[1].lf=.9}else if(jFall){lg[0].fx=1.2+.8*jFall;lg[0].lf=1.8;lg[1].fx=-1.6;lg[1].lf=1.1}else{lg[0].fx=3;lg[0].lf=3.9;lg[1].fx=-1.4;lg[1].lf=2.7}}
+  else if(jLand){lg[0].fx=2*jLand;lg[0].lf=0;lg[1].fx=-2*jLand;lg[1].lf=0}
   if(drib&&!kick){const j=lg[0].lf>lg[1].lf?0:1;lg[j].fx+=O.phy>0?2.2:1.4;lg[j].th=(lg[j].th||0)+.25}
   {const A=p.air,ag=A?S.t-A.t:99;
    if(A&&ag<26&&(p.jz||0)>.5){
@@ -5801,7 +5808,7 @@ function drawP0(p){
       Pg([rb(-1.3,-.7),rb(2.4,-.7),rb(2.4,1.2),rb(-1.3,1.2)],BOOT);Pg([rb(-.9,-.7),rb(1.7,-.7),rb(1.7,-.2),rb(-.9,-.2)],WHT,true);
     };
     const arm=(i,far)=>{
-      const sg=i?-1:1,hxo=cel?1.4*sg:up?(far?1.8:3.8):-lg[i].fx*.95,sh=[.4+(far?-1:1)*w0*1.5,-16.4];
+      const sg=i?-1:1,hxo=cel?1.4*sg:up?(far?1.8:3.8)+jFall*1.9:-lg[i].fx*.95,sh=[.4+(far?-1:1)*w0*1.5,-16.4];
       let ov=null;
       if(tired)ov=[sh[0]+(far?-1.6:2.6),-11.2,sh[0]+(far?-3.2:4.2),-14];
       else if(holdB&&p.pk&&pkq<1){const hold=[sh[0]+(far?2.2:3.6),-11.8,sh[0]+(far?.4:1.4),-11.4],rst=[sh[0]+.6,-10.8,sh[0]+.4,-13.6],rch=[sh[0]+(far?4:5.2),-2.4,sh[0]+(far?2.2:2.8),-7.4],A1=pkq<.45?rst:rch,B1=pkq<.45?rch:hold,e=pkq<.45?pkA:pkB;ov=[0,1,2,3].map(j=>A1[j]+(B1[j]-A1[j])*e)}
@@ -5817,7 +5824,7 @@ function drawP0(p){
       else if(gr)ov=[sh[0]+(far?2.6:4.4),-11.6,sh[0]+(far?.4:2.2),-13.4];
       else if(cel&&!held){if(cv===1)ov=[sh[0]+(far?-6.4:6.4),-17.2,sh[0]+(far?-3.2:3.2),-16.8];else if(cv===2){ov=far?[sh[0]-.6,-10.4,sh[0]-.4,-13.4]:[sh[0]+2.4,-24,sh[0]+3.2,-19.6]}}
       if(ov){const c0=far?k.shade:k.shirt;L(sh[0],sh[1],ov[2],ov[3],2,c0);L(ov[2],ov[3],ov[0],ov[1],1.8,c0);L(ov[2]+(ov[0]-ov[2])*.5,ov[3]+(ov[1]-ov[3])*.5,ov[0],ov[1],1.8,k.skin,true);E(ov[0],ov[1],1.05,1.05,k.hand);return}
-      let hd=up?[sh[0]+hxo,cel?-24.3:-25.4]:[sh[0]+hxo,sh[1]+Math.sqrt(Math.max(1,40-hxo*hxo))-1.2*A];
+      let hd=up?[sh[0]+hxo,cel?-24.3:-25.4+jFall*3.4]:[sh[0]+hxo,sh[1]+Math.sqrt(Math.max(1,40-hxo*hxo))-1.2*A];
       if(!up&&A>0){const fw=Math.max(0,hxo/5.5);hd=[sh[0]+hxo*1.05+fw*1.2*A,hd[1]-fw*.3*A+1.9*A];
         /* two-bone arm: upper arm and forearm keep their length, so the hand never stretches */
         const UL=4.3,FL=4.1;let ddx=hd[0]-sh[0],ddy=hd[1]-sh[1],dd=Math.hypot(ddx,ddy)||1;const dc=Math.max(1.2,Math.min(UL+FL-.15,dd));ddx/=dd;ddy/=dd;hd=[sh[0]+ddx*dc,sh[1]+ddy*dc];
@@ -5853,7 +5860,7 @@ function drawP0(p){
       R(lx+sg*.15-1.4,fy-.7,2.8,1.9,BOOT);R(lx+sg*.15-1,fy-.7,2,.5,WHT,true);
     };
     const arm=sg=>{
-      const sw=up?0:Math.sin(ph+(sg>0?0:PI))*2.6*A,sh=[sg*3.2,-16.7],hd=up?[sg*4.7,-24.3]:[sg*4.3,-10.6+sw];
+      const sw=up?0:Math.sin(ph+(sg>0?0:PI))*2.6*A,sh=[sg*3.2,-16.7],hd=up?[sg*(4.7+jFall*1.7),-24.3+jFall*3.2]:[sg*4.3,-10.6+sw];
       {const o2=ovf(sg);if(o2){hd[0]=o2[0];hd[1]=o2[1]}}
       L(sh[0],sh[1],hd[0],hd[1],1.9,sg>0&&!back||sg<0&&back?k.shirt:k.shirt);
       L(sh[0]+(hd[0]-sh[0])*.78,sh[1]+(hd[1]-sh[1])*.78,hd[0],hd[1],1.9,k.trim,true);
@@ -6427,6 +6434,7 @@ const INSTR=[
  ['MANAGER CAREER (10.0)','Competitions > Manager Career: pick a club and play whole league seasons. You earn budget for each result (win 3, draw 1, plus 1 for scoring three). Spend 2 to train a player (his weakest skill goes up one, twice per season each) and 5 to sign a star in the transfer window (open at the start of the season and at mid-season); sell a player for 3. Between seasons the young improve and veterans decline or retire. The board sets a target position that tightens every year. Switch it off with Options > Manager Career.'],
  ['HALL OF FAME AND HISTORY (10.0)','Records and Extras > Hall of Fame keeps your personal bests: biggest win, fastest goal, longest unbeaten run, longest-range goal, most goals in a match, hat-tricks, tutorial stars, achievements and stickers. Match History keeps the last 40 matches with scorers and a written match story, also shown on the full-time screen. Options: Match Story and History, Hall of Fame Records.'],
  ['CLUB CREATOR AND FORMATIONS (10.0)','Team and Players > Club Creator: pick any club slot, name it, make a badge from up to three letters in four styles, roll random kit colours or a random squad with 1980s shirt numbers, then fine-tune in the editors. Tactics Board > Formation Library: save a formation into three slots, load it onto either team, mirror it left to right or copy team 1 to team 2.'],
+ ['NEW IN 10.79','JUMP AND DIVE ANIMATION: jumps now have phases - a crouch at take-off, a knee-driving rise with the trailing leg back, a tucked apex, reaching legs and lowered arms on the way down, and a bent-knee landing that absorbs the impact (outfielders and keepers). Keeper dives start upright and stretch into the dive, with the arms reaching out progressively, instead of snapping flat at once.'],
  ['NEW IN 10.78','REALISTIC TURNING (new option, on by default): fast runners now need room to turn. The quicker the sprint and the sharper the turn, the wider the arc, and tired players or wet grass turn wider still (no more instant 180s at full speed). CURLED FREE KICKS bend far less: the CURLER style and aftertouch on free kicks were cut to a realistic arc (about a fifth of the old curve), and the aim guide matches.'],
  ['NEW IN 10.77','PLAYER HEIGHT: every player has a height; taller players reach higher and win more aerial duels, and the commentary notices when height (or timing against it) decides a header. ROUGH TURF: on worn, muddy or badly prepared pitches sprinting players can trip on the uneven grass and lose the ball, with commentary like POTATO FIELD and CABBAGE PATCH (needs PITCH WEAR on). TITLE POSTER: a rotating NEW strip shows recent features.'],
  ['NEW IN 10.76','AWAY END ANSWERS: after the home chant the visiting block sometimes sings back, louder when they lead. WEATHER SOUND: rain, gusting wind and storm thunder now sit in the mix. HALF TIME: the crowd reacts to the score and to the referee\'s mistakes as he leads the teams off. ADDED TIME: home fans whistle to hurry the referee when ahead and roar when behind. SUBSTITUTES come on with a short burst of extra pace and sometimes a sulk from the man who goes off. CAPTAINS take late, tight penalties for their AI team. WET SET PIECES: the ball sometimes slips off the taker\'s boot on corners and free kicks. GROUND QUIRK LINES: commentary about each stadium\'s atmosphere, pitch and wind.'],
@@ -12129,7 +12137,7 @@ function buildMenu(m){
   case'about':
     sp.title='ABOUT KICKOFF 6128';sp.w=330;
     sp.lines=['AN ORIGINAL FIVE-A-SIDE FOOTBALL GAME','A TRIBUTE TO MATCH DAY II','AND THE 8-BIT CLASSICS OF THE AMSTRAD CPC','',
-      'VERSION 10.78','ONE FILE. NO ASSETS. PURE CANVAS.','','CREATED BY M. SOFOPOULOS','MSOFOPOULOS@GMAIL.COM','BUILT WITH CLAUDE','',
+      'VERSION 10.79','ONE FILE. NO ASSETS. PURE CANVAS.','','CREATED BY M. SOFOPOULOS','MSOFOPOULOS@GMAIL.COM','BUILT WITH CLAUDE','',
       'CLUB NAMES ARE USED FOR FUN ONLY','AND ARE NOT AFFILIATED OR OFFICIAL'].concat(ERRL?[''].concat(wrapTxt('LAST ERROR: '+ERRL,46)):[]);
     I.push({k:'act',label:'THE 10.0 STORY',fn:()=>goMenu('ten')});
     I.push({k:'act',label:'BACK',fn:back});
@@ -12618,7 +12626,7 @@ let instEv=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e});
 addEventListener('appinstalled',()=>{instEv=null});
 try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{})})}catch(e){}
-const APPV='10.78';
+const APPV='10.79';
 const UPD={nw:'',st:'',ck:0};
 function updNewer(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<4;i++){const p=x[i]||0,q=y[i]||0;if(p!==q)return p>q}return false}
 async function updCheck(manual){
