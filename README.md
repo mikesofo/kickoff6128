@@ -34,6 +34,11 @@ Kickoff 6128 is an original tribute to *Match Day II* on the Amstrad CPC. It use
 
 ## Release notes
 
+### 10.78
+- REALISTIC TURNING (new option, on by default): fast runners now need room to turn.
+- The quicker the sprint and the sharper the turn, the wider the arc, and tired players or wet grass turn wider still (no more instant 180s at full speed).
+- CURLED FREE KICKS bend far less: the CURLER style and aftertouch on free kicks were cut to a realistic arc (about a fifth of the old curve), and the aim guide matches.
+
 ### 10.77
 - PLAYER HEIGHT: every player has a height; taller players reach higher and win more aerial duels, and the commentary notices when height (or timing against it) decides a header.
 - ROUGH TURF: on worn, muddy or badly prepared pitches sprinting players can trip on the uneven grass and lose the ball, with commentary like POTATO FIELD and CABBAGE PATCH (needs PITCH WEAR on).
