@@ -553,7 +553,7 @@ function crowdEvolve(){
   if(S.addT!=null&&S.addLd>0&&Math.random()<.0035)crowdReact('foul');
   S.cbv=(S.cbv==null?tg:S.cbv)+(tg-(S.cbv==null?tg:S.cbv))*.004;
   if(!S.phAt||Date.now()>S.phAt){S.phAt=Date.now()+110000+Math.random()*170000;
-    S.ph={m0:.6+Math.random()*.9,m1:.6+Math.random()*.9,rate:.9+Math.random()*.2,hp:Math.random()*160,pn:.5+Math.random()*.9,lp:Math.random()<.4?1500+Math.random()*2200:0}}
+    S.aph={m0:.6+Math.random()*.9,m1:.6+Math.random()*.9,rate:.9+Math.random()*.2,hp:Math.random()*160,pn:.5+Math.random()*.9,lp:Math.random()<.4?1500+Math.random()*2200:0}}
 }
 function ambTick(){
   crowdEvolve();const vol=(L_VOL[O.sound]||0)*CHV('vc'),on=vol>0&&!S.demo&&S.mode==='play'&&!S.menu.length&&!S.boot&&M&&M.kind!=='PSO'&&!(S.wo&&0);
@@ -582,15 +582,15 @@ function ambTick(){
     /* v10.72: instead of looping two short clips (which repeats every few seconds) the real crowd is played as long overlapping grains:
        a different slice, speed, filter and stereo position every time, crossfaded, so the bed never repeats */
     if(AMB.rl&&on){const now=ac.currentTime;[SMP.amb,SMP.ambHi].forEach((b,i)=>{if(!b||now<AMB.nx[i]-1.5)return;
-      const d=Math.min(b.duration-.2,3.6+Math.random()*3.4),rate=(S.ph?S.ph.rate:1)*(.94+.12*Math.random()),off=Math.random()*Math.max(0,b.duration-d*rate-.05),fd=Math.min(1.5,d*.4);
-      const sr=ac.createBufferSource(),gg=ac.createGain(),fl=ac.createBiquadFilter();sr.buffer=b;sr.playbackRate.value=rate;fl.type=Math.random()<.5?'highpass':'lowshelf';fl.frequency.value=fl.type==='highpass'?60+Math.random()*120+(S.ph?S.ph.hp:0):300;fl.gain.value=(Math.random()-.5)*5;
+      const d=Math.min(b.duration-.2,3.6+Math.random()*3.4),rate=(S.aph?S.aph.rate:1)*(.94+.12*Math.random()),off=Math.random()*Math.max(0,b.duration-d*rate-.05),fd=Math.min(1.5,d*.4);
+      const sr=ac.createBufferSource(),gg=ac.createGain(),fl=ac.createBiquadFilter();sr.buffer=b;sr.playbackRate.value=rate;fl.type=Math.random()<.5?'highpass':'lowshelf';fl.frequency.value=fl.type==='highpass'?60+Math.random()*120+(S.aph?S.aph.hp:0):300;fl.gain.value=(Math.random()-.5)*5;
       gg.gain.setValueAtTime(0,now);gg.gain.linearRampToValueAtTime(1,now+fd);gg.gain.setValueAtTime(1,now+d-fd);gg.gain.linearRampToValueAtTime(0,now+d);
-      sr.connect(fl);fl.connect(gg);let nd=gg;if(ac.createStereoPanner){const pn=ac.createStereoPanner();pn.pan.value=(Math.random()-.5)*(i?1.1:.7)*(S.ph?S.ph.pn:1);gg.connect(pn);nd=pn}
+      sr.connect(fl);fl.connect(gg);let nd=gg;if(ac.createStereoPanner){const pn=ac.createStereoPanner();pn.pan.value=(Math.random()-.5)*(i?1.1:.7)*(S.aph?S.aph.pn:1);gg.connect(pn);nd=pn}
       nd.connect(AMB.rl[i]);sr.start(now,off,d*rate);AMB.nx[i]=now+d-fd*.8})}
     if(AMB.rl){
       const cr2=crl(),mul=on?vol*.65*(S.derby?1.4:1)*(anQ()?.12:1)*(rpn?.6:1)*(1+.1*Math.sin(S.t/90)):0;
-      AMB.rl[0].gain.setTargetAtTime(rec?mul*(1.5-.9*cr2)*(S.ph?S.ph.m0:1):0,ac.currentTime,.5);
-      AMB.rl[1].gain.setTargetAtTime(rec?mul*(.3+2.1*cr2)*(S.ph?S.ph.m1:1):0,ac.currentTime,.5);
+      AMB.rl[0].gain.setTargetAtTime(rec?mul*(1.5-.9*cr2)*(S.aph?S.aph.m0:1):0,ac.currentTime,.5);
+      AMB.rl[1].gain.setTargetAtTime(rec?mul*(.3+2.1*cr2)*(S.aph?S.aph.m1:1):0,ac.currentTime,.5);
     }
     if(on&&!rpn&&smpOn()&&!anQ()){
       const nw=Date.now();
@@ -5687,10 +5687,13 @@ function drawPTop(p){
   }
   if(p.lunge>0||p.kn>0)g.translate(fx*3,fy*3);
   const a=Math.atan2(fy,fx),px=-fy,py=fx,sw=((u=>{u=((u%1)+1)%1;return u<.55?1-2*(u/.55):-1+2*((u-.55)/.45)})(ph/6.2832))*A*3.6;
+  const lgx=p.lunge>0?Math.sin(Math.PI*clamp((10-p.lunge)/10,0,1)):0;
+  if(lgx>.45){g.fillStyle='rgba(205,190,140,'+(.38*lgx)+')';for(let di=0;di<4;di++){g.beginPath();g.arc(fx*(7+di*2.2)+px*(di%2?1.8:-1.8),fy*(7+di*2.2)+py*(di%2?1.8:-1.8),1.5+di*.5,0,6.2832);g.fill()}}
   for(const sg of[-1,1]){
-    const sgs=sg>0?sw:-sw,lx=px*sg*1.7+fx*sgs,ly=py*sg*1.7+fy*sgs+0;
-    if(O.tdd){g.strokeStyle=k.sock;g.lineWidth=1.7;g.lineCap='round';g.beginPath();g.moveTo(px*sg*1.1,py*sg*1.1);g.lineTo(lx,ly);g.stroke();g.lineCap='butt';g.strokeStyle=OUT;g.lineWidth=.7}
-    g.fillStyle=BT;g.beginPath();g.arc(lx,ly,1.55,0,6.2832);g.fill();g.stroke();
+    const sgs=sg>0?sw:-sw;let lx=px*sg*1.7+fx*sgs,ly=py*sg*1.7+fy*sgs+0;
+    if(lgx>0){if(sg>0){lx=px*1.1+fx*(2+8.5*lgx);ly=py*1.1+fy*(2+8.5*lgx)}else{lx=-px*2.4-fx*3.2*lgx;ly=-py*2.4-fy*3.2*lgx}}
+    if(O.tdd||lgx>0){g.strokeStyle=k.sock;g.lineWidth=1.7;g.lineCap='round';g.beginPath();g.moveTo(px*sg*1.1,py*sg*1.1);g.lineTo(lx,ly);g.stroke();g.lineCap='butt';g.strokeStyle=OUT;g.lineWidth=.7}
+    g.fillStyle=BT;g.beginPath();g.arc(lx,ly,lgx>0&&sg>0?1.9:1.55,0,6.2832);g.fill();g.stroke();
     if(O.tdd){g.fillStyle='rgba(255,255,255,.35)';g.fillRect(lx-.5+fx*.6,ly-.5+fy*.6,.9,.9)}
   }
   g.fillStyle=k.shorts;g.beginPath();g.ellipse(0,0,3.3,2.5,a+1.5708,0,6.2832);g.fill();
@@ -6437,6 +6440,7 @@ const INSTR=[
  ['MANAGER CAREER (10.0)','Competitions > Manager Career: pick a club and play whole league seasons. You earn budget for each result (win 3, draw 1, plus 1 for scoring three). Spend 2 to train a player (his weakest skill goes up one, twice per season each) and 5 to sign a star in the transfer window (open at the start of the season and at mid-season); sell a player for 3. Between seasons the young improve and veterans decline or retire. The board sets a target position that tightens every year. Switch it off with Options > Manager Career.'],
  ['HALL OF FAME AND HISTORY (10.0)','Records and Extras > Hall of Fame keeps your personal bests: biggest win, fastest goal, longest unbeaten run, longest-range goal, most goals in a match, hat-tricks, tutorial stars, achievements and stickers. Match History keeps the last 40 matches with scorers and a written match story, also shown on the full-time screen. Options: Match Story and History, Hall of Fame Records.'],
  ['CLUB CREATOR AND FORMATIONS (10.0)','Team and Players > Club Creator: pick any club slot, name it, make a badge from up to three letters in four styles, roll random kit colours or a random squad with 1980s shirt numbers, then fine-tune in the editors. Tactics Board > Formation Library: save a formation into three slots, load it onto either team, mirror it left to right or copy team 1 to team 2.'],
+ ['NEW IN 10.81','FIX: from 10.75 the game could drop into PHOTO MODE at kick-off and every few minutes (a name clash with the new crowd-texture phases), which hid the HUD, skipped the tunnel, handshake and coin toss and left the camera lost off the pitch. That is fixed. TOP-DOWN VIEWS: the sideline cameraman, ball boys, photographers and pitch invaders now scale with the players and the zoom (they were fixed-size and looked huge on the closer zooms), and top-down tackles now show the lunge: the lead leg stretches out toward the ball with a dust puff.'],
  ['NEW IN 10.80','PRECISE SHOTS (new option, on by default): your shots now go exactly where you aim. The aiming aid only rescues a narrow miss by pulling it just inside the post and never moves an on-target shot, curl from the stick no longer drags ground shots off line, and shooter skill and weak-foot errors add much less random swing (the average error on a test shot fell from about 3 degrees to under 2, and to almost zero for skilled shooters with no aid).'],
  ['NEW IN 10.79','JUMP AND DIVE ANIMATION: jumps now have phases - a crouch at take-off, a knee-driving rise with the trailing leg back, a tucked apex, reaching legs and lowered arms on the way down, and a bent-knee landing that absorbs the impact (outfielders and keepers). Keeper dives start upright and stretch into the dive, with the arms reaching out progressively, instead of snapping flat at once.'],
  ['NEW IN 10.78','REALISTIC TURNING (new option, on by default): fast runners now need room to turn. The quicker the sprint and the sharper the turn, the wider the arc, and tired players or wet grass turn wider still (no more instant 180s at full speed). CURLED FREE KICKS bend far less: the CURLER style and aftertouch on free kicks were cut to a realistic arc (about a fifth of the old curve), and the aim guide matches.'],
@@ -8808,7 +8812,7 @@ function drawBanana(){
 function sdv(q,tx,ty){const a=P(tx,ty),dx=a[0]-q[0],dy=a[1]-q[1],l=Math.hypot(dx,dy)||1;return[dx/l,dy/l]}
 function figTD(q,col,sk,face,cam2,flash,ball2){
   const fx=face[0],fy=face[1];
-  g.save();g.translate(q[0],q[1]);g.scale(1.4,1.4);
+  {const zf=1.4*(PSC()/.7)*tdRel()/1.1;g.save();g.translate(q[0],q[1]);g.scale(zf,zf)}
   g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.ellipse(.6,1.2,5,3.4,0,0,6.2832);g.fill();
   g.lineWidth=.7;g.strokeStyle=OUT;
   g.fillStyle=col;g.beginPath();g.ellipse(0,0,4.4,3,Math.atan2(fy,fx)+1.5708,0,6.2832);g.fill();g.stroke();
@@ -8836,7 +8840,7 @@ function drawCamManTD(){
 }
 function drawInvTD(d){
   const q=P(d.x,d.y),f=sdv(q,d.x+(d.vx>0?4:-4),d.y);
-  g.save();g.translate(q[0],q[1]);g.scale(1.3,1.3);
+  {const zf=1.3*(PSC()/.7)*tdRel()/1.1;g.save();g.translate(q[0],q[1]);g.scale(zf,zf)}
   g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.ellipse(.5,1,4,2.6,0,0,6.2832);g.fill();
   g.lineWidth=.6;g.strokeStyle=OUT;
   if(d.kind===1){g.fillStyle='#8b5a2b';g.beginPath();g.ellipse(0,0,3.8,2,Math.atan2(f[1],f[0]),0,6.2832);g.fill();g.stroke();g.beginPath();g.arc(f[0]*3.4,f[1]*3.4,1.6,0,6.2832);g.fill();g.stroke()}
@@ -9308,7 +9312,7 @@ let Tcup=null,Tleague=null;
 function toMenu(stack){
   if(NET.role)netClose();S.so=null;S.soRes=null;
   if(PC&&PC.save){O.club=PC.save;PC.save=null}
-  S.hintT=0;S.pud=null;S.pw=0;S.spl=null;S.rpl=null;S.hmap=null;S.kml=[];S.plan=[0,0];S.trap=[0,0];S.ctr=null;S.spr=null;S.sprT=null;S.sprF=null;S.wallN=0;S.pstDone=0;S.pk=null;S.prevOw=null;S.chantTx=null;S.cmem=null;S.qkAt=null;S.qkN=0;S.addLd=0;S.chAt=null;S.cbv=null;S.cbW=null;S.ph=null;S.chH=[];S.phAt=0;S.mgr=null;S.ld=null;S.fc=null;S.drk=null;S.dbkD=null;S.dbkOn=null;S.hole=null;S.gsm=null;S.shoe=null;S.bwr=0;S.stpT=0;S.dfT=0;S.rv=null;S.scuf=null;S.med=null;S.offW=null;S.crT=0;S.mgB=[0,0];S.og=null;S.prs=null;S.adv=null;S.mom=0;S.bch=null;S.lit=0;S.litF=0;S.tr=null;S.derby=null;S.red=[];S.reds=[];S.mul=[1,1];S.ban=[0,0];
+  S.hintT=0;S.pud=null;S.pw=0;S.spl=null;S.rpl=null;S.hmap=null;S.kml=[];S.plan=[0,0];S.trap=[0,0];S.ctr=null;S.spr=null;S.sprT=null;S.sprF=null;S.wallN=0;S.pstDone=0;S.pk=null;S.prevOw=null;S.chantTx=null;S.cmem=null;S.qkAt=null;S.qkN=0;S.addLd=0;S.chAt=null;S.cbv=null;S.cbW=null;S.aph=null;S.chH=[];S.phAt=0;S.mgr=null;S.ld=null;S.fc=null;S.drk=null;S.dbkD=null;S.dbkOn=null;S.hole=null;S.gsm=null;S.shoe=null;S.bwr=0;S.stpT=0;S.dfT=0;S.rv=null;S.scuf=null;S.med=null;S.offW=null;S.crT=0;S.mgB=[0,0];S.og=null;S.prs=null;S.adv=null;S.mom=0;S.bch=null;S.lit=0;S.litF=0;S.tr=null;S.derby=null;S.red=[];S.reds=[];S.mul=[1,1];S.ban=[0,0];
   S.street=0;HU=[];S.flip=0;S.half=0;S.score=[0,0];S.clock=0;S.halfLen=1;S.mode='menu';S.paused=false;S.after=null;
   S.menu=stack;S.edit=null;S.msg='';S.msgT=0;S.pause=0;clearWeather();S.pso=null;S.penT=0;S.dog=null;
   updateHum();reset(0);
@@ -9427,7 +9431,7 @@ function beginMatch(teams,spec,skill,hcap){
   S.score=hcap?hcap.slice():[0,0];S.diff=skill;S.tr=null;
   setWeather();S.st=newStats();
   S.derby=derbyOf(teams[0],teams[1]);S.subs=O.rsub?[99,99]:[3,3];S.bu={};S.rsT=0;
-  S.hintT=0;S.pud=null;S.pw=0;S.spl=null;S.rpl=null;S.hmap=null;S.kml=[];S.plan=[0,0];S.trap=[0,0];S.ctr=null;S.spr=null;S.sprT=null;S.sprF=null;S.wallN=0;S.pstDone=0;S.pk=null;S.prevOw=null;S.chantTx=null;S.cmem=null;S.qkAt=null;S.qkN=0;S.addLd=0;S.chAt=null;S.cbv=null;S.cbW=null;S.ph=null;S.chH=[];S.phAt=0;S.mgr=null;S.ld=null;S.fc=null;S.drk=null;S.dbkD=null;S.dbkOn=null;S.hole=null;S.gsm=null;S.shoe=null;S.bwr=0;S.stpT=0;S.dfT=0;S.rv=null;S.scuf=null;S.med=null;S.offW=null;S.crT=0;S.mgB=[0,0];S.og=null;S.prs=null;S.adv=null;S.mom=0;S.bch=null;S.lit=0;S.litF=0;S.red=[];S.reds=[];S.mul=[1,1];S.ban=[0,0];
+  S.hintT=0;S.pud=null;S.pw=0;S.spl=null;S.rpl=null;S.hmap=null;S.kml=[];S.plan=[0,0];S.trap=[0,0];S.ctr=null;S.spr=null;S.sprT=null;S.sprF=null;S.wallN=0;S.pstDone=0;S.pk=null;S.prevOw=null;S.chantTx=null;S.cmem=null;S.qkAt=null;S.qkN=0;S.addLd=0;S.chAt=null;S.cbv=null;S.cbW=null;S.aph=null;S.chH=[];S.phAt=0;S.mgr=null;S.ld=null;S.fc=null;S.drk=null;S.dbkD=null;S.dbkOn=null;S.hole=null;S.gsm=null;S.shoe=null;S.bwr=0;S.stpT=0;S.dfT=0;S.rv=null;S.scuf=null;S.med=null;S.offW=null;S.crT=0;S.mgB=[0,0];S.og=null;S.prs=null;S.adv=null;S.mom=0;S.bch=null;S.lit=0;S.litF=0;S.red=[];S.reds=[];S.mul=[1,1];S.ban=[0,0];
   if(M.kind==='league'){const t=tourOf('league');for(const tm of[0,1]){const c=teams[tm];S.mul[tm]=(1-.1*(t.fat[c]||0))*(1+.04*formLine(t,c).v);S.ban[tm]=(t.susp[c]||0)>0?1:0}}
   if(S.derby&&S.stad===0)S.stad=1;
   players=[];S.rev=revengeOf(teams[0],teams[1]);
@@ -12142,7 +12146,7 @@ function buildMenu(m){
   case'about':
     sp.title='ABOUT KICKOFF 6128';sp.w=330;
     sp.lines=['AN ORIGINAL FIVE-A-SIDE FOOTBALL GAME','A TRIBUTE TO MATCH DAY II','AND THE 8-BIT CLASSICS OF THE AMSTRAD CPC','',
-      'VERSION 10.80','ONE FILE. NO ASSETS. PURE CANVAS.','','CREATED BY M. SOFOPOULOS','MSOFOPOULOS@GMAIL.COM','BUILT WITH CLAUDE','',
+      'VERSION 10.81','ONE FILE. NO ASSETS. PURE CANVAS.','','CREATED BY M. SOFOPOULOS','MSOFOPOULOS@GMAIL.COM','BUILT WITH CLAUDE','',
       'CLUB NAMES ARE USED FOR FUN ONLY','AND ARE NOT AFFILIATED OR OFFICIAL'].concat(ERRL?[''].concat(wrapTxt('LAST ERROR: '+ERRL,46)):[]);
     I.push({k:'act',label:'THE 10.0 STORY',fn:()=>goMenu('ten')});
     I.push({k:'act',label:'BACK',fn:back});
@@ -12631,7 +12635,7 @@ let instEv=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e});
 addEventListener('appinstalled',()=>{instEv=null});
 try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{})})}catch(e){}
-const APPV='10.80';
+const APPV='10.81';
 const UPD={nw:'',st:'',ck:0};
 function updNewer(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<4;i++){const p=x[i]||0,q=y[i]||0;if(p!==q)return p>q}return false}
 async function updCheck(manual){

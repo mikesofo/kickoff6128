@@ -34,6 +34,11 @@ Kickoff 6128 is an original tribute to *Match Day II* on the Amstrad CPC. It use
 
 ## Release notes
 
+### 10.81
+- FIX: from 10.75 the game could drop into PHOTO MODE at kick-off and every few minutes (a name clash with the new crowd-texture phases), which hid the HUD, skipped the tunnel, handshake and coin toss and left the camera lost off the pitch.
+- That is fixed.
+- TOP-DOWN VIEWS: the sideline cameraman, ball boys, photographers and pitch invaders now scale with the players and the zoom (they were fixed-size and looked huge on the closer zooms), and top-down tackles now show the lunge: the lead leg stretches out toward the ball with a dust puff.
+
 ### 10.80
 - PRECISE SHOTS (new option, on by default): your shots now go exactly where you aim.
 - The aiming aid only rescues a narrow miss by pulling it just inside the post and never moves an on-target shot, curl from the stick no longer drags ground shots off line, and shooter skill and weak-foot errors add much less random swing (the average error on a test shot fell from about 3 degrees to under 2, and to almost zero for skilled shooters with no aid).
