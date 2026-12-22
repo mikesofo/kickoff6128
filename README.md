@@ -34,6 +34,10 @@ Kickoff 6128 is an original tribute to *Match Day II* on the Amstrad CPC. It use
 
 ## Release notes
 
+### 10.80
+- PRECISE SHOTS (new option, on by default): your shots now go exactly where you aim.
+- The aiming aid only rescues a narrow miss by pulling it just inside the post and never moves an on-target shot, curl from the stick no longer drags ground shots off line, and shooter skill and weak-foot errors add much less random swing (the average error on a test shot fell from about 3 degrees to under 2, and to almost zero for skilled shooters with no aid).
+
 ### 10.79
 - JUMP AND DIVE ANIMATION: jumps now have phases - a crouch at take-off, a knee-driving rise with the trailing leg back, a tucked apex, reaching legs and lowered arms on the way down, and a bent-knee landing that absorbs the impact (outfielders and keepers).
 - Keeper dives start upright and stretch into the dive, with the arms reaching out progressively, instead of snapping flat at once.
