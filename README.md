@@ -34,6 +34,11 @@ Kickoff 6128 is an original tribute to *Match Day II* on the Amstrad CPC. It use
 
 ## Release notes
 
+### 10.84
+
+- Fixed: night games in the top-down views were far too dark. The whole visible pitch is now evenly floodlit and the light pools scale with the zoom.
+- The cable skycam is replaced by a camera drone that hovers after the ball (option renamed DRONE CAMERA).
+
 ### 10.83
 
 - Sound: the stands move through phases (murmur, a long sung spell with the same song rolling on, a lull, restless whistling, tense build-up) lasting 20-90 seconds each, so the crowd no longer sits at one steady level.
