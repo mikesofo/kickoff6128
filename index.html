@@ -461,7 +461,7 @@ function CB(){
   try{
     const i=ac.createGain(),ls=ac.createBiquadFilter(),pk=ac.createBiquadFilter(),cp=ac.createDynamicsCompressor(),mk=ac.createGain(),lm=ac.createDynamicsCompressor();
     ls.type='lowshelf';ls.frequency.value=170;ls.gain.value=2.5;pk.type='peaking';pk.frequency.value=2800;pk.Q.value=.8;pk.gain.value=1.5;
-    cp.threshold.value=-20;cp.knee.value=10;cp.ratio.value=4;cp.attack.value=.008;cp.release.value=.22;mk.gain.value=.95;
+    cp.threshold.value=-20;cp.knee.value=10;cp.ratio.value=3;cp.attack.value=.008;cp.release.value=.22;mk.gain.value=.95;
     lm.threshold.value=-4;lm.knee.value=0;lm.ratio.value=20;lm.attack.value=.002;lm.release.value=.1;
     i.connect(ls);ls.connect(pk);pk.connect(cp);cp.connect(mk);mk.connect(lm);lm.connect(ac.destination);CB.c=ac;CB.n=i;return i;
   }catch(e){return ac.destination}
@@ -513,6 +513,8 @@ let WXS=null;let AMB=null;
 /* v10.75: the crowd has a slow-moving MOOD of its own, so the stands never sink to a flat murmur after the early excitement.
    S.cr (spikes from events) decays within seconds; the mood follows the match: tension late on, a close score, derbies, pressure near a goal, plus a slow random swell */
 function crl(){return Math.max(S.cr||0,S.cbv||0)}
+function tphG(){const k=S.tph&&S.tph.k;return k==='sing'?1.18:k==='lull'?.55:k==='rest'?.92:k==='ant'?1.08:1}
+function tphK(){return S.tph?S.tph.k:'mur'}
 function wxSound(vol,on){
   try{
     if(!WXS){if(!on||!(S.wea>0))return;ac=ac||new(window.AudioContext||window.webkitAudioContext)();
@@ -552,6 +554,11 @@ function crowdEvolve(){
   const tg=clamp(.2+.28*late+.1*close*(.4+late)+(S.derby?.15:0)+pr+S.cbW*.5,.08,.85);
   if(S.addT!=null&&S.addLd>0&&Math.random()<.0035)crowdReact('foul');
   S.cbv=(S.cbv==null?tg:S.cbv)+(tg-(S.cbv==null?tg:S.cbv))*.004;
+  /* v10.83 TERRACE PHASES: the stands move between murmur, a long sung spell, a lull, restlessness and tense anticipation, so the sound has a shape instead of one steady level */
+  if(!S.tph||Date.now()>S.tph.u){const o=S.tph?S.tph.k:'',e=crl(),d=S.score[0]-S.score[1];
+    const W={mur:3,sing:1+2.2*e+(d>0?.8:0),lull:1.6-e,rest:(d<0&&mm>40?1.6:.5)+(e<.25?.8:0),ant:1+.8*late};
+    if(o)W[o]*=.15;let tot=0;for(const k in W){W[k]=Math.max(.05,W[k]);tot+=W[k]}let r=Math.random()*tot,k='mur';for(const q in W){r-=W[q];if(r<=0){k=q;break}}
+    S.tph={k,u:Date.now()+(k==='sing'?40000+Math.random()*50000:k==='lull'?20000+Math.random()*30000:25000+Math.random()*45000),tp:(Math.random()*6)|0};S.tphN=(S.tphN||0)+1}
   if(!S.phAt||Date.now()>S.phAt){S.phAt=Date.now()+110000+Math.random()*170000;
     S.aph={m0:.6+Math.random()*.9,m1:.6+Math.random()*.9,rate:.9+Math.random()*.2,hp:Math.random()*160,pn:.5+Math.random()*.9,lp:Math.random()<.4?1500+Math.random()*2200:0}}
 }
@@ -574,7 +581,7 @@ function ambTick(){
     if(rpn!==!!S.rpPrev){S.rpPrev=rpn;if(on)rpWhoosh(vol,rpn)}
     if(rpn&&!AMB.rg){const rv=stadRev(ac,ac.destination);AMB.rg=ac.createGain();AMB.rg.gain.value=0;AMB.gn.connect(AMB.rg);AMB.rg.connect(rv)}
     if(AMB.rg)AMB.rg.gain.setTargetAtTime(rpn?1.8:0,ac.currentTime,.25);
-    const tg=on?vol*(.09+.22*crl()+.04*Math.sin(S.t/90))*(S.derby?1.7:1)*(anQ()?.12:1)*(rpn?.6:1):0;
+    const tg=on?vol*tphG()*(.09+.22*crl()+.04*Math.sin(S.t/90))*(S.derby?1.7:1)*(anQ()?.12:1)*(rpn?.6:1):0;
     if(anQ()&&on&&S.t>(S.anWh||0)&&Math.random()<.02){S.anWh=S.t+(120+Math.random()*260|0);anWhistle(vol)}
     wxSound(vol,on&&!rpn);
     const rec=smpOn()&&SMP.amb&&SMP.ambHi;
@@ -588,7 +595,7 @@ function ambTick(){
       sr.connect(fl);fl.connect(gg);let nd=gg;if(ac.createStereoPanner){const pn=ac.createStereoPanner();pn.pan.value=(Math.random()-.5)*(i?1.1:.7)*(S.aph?S.aph.pn:1);gg.connect(pn);nd=pn}
       nd.connect(AMB.rl[i]);sr.start(now,off,d*rate);AMB.nx[i]=now+d-fd*.8})}
     if(AMB.rl){
-      const cr2=crl(),mul=on?vol*.65*(S.derby?1.4:1)*(anQ()?.12:1)*(rpn?.6:1)*(1+.1*Math.sin(S.t/90)):0;
+      const cr2=crl(),mul=on?vol*.65*tphG()*(S.derby?1.4:1)*(anQ()?.12:1)*(rpn?.6:1)*(1+.1*Math.sin(S.t/90)):0;
       AMB.rl[0].gain.setTargetAtTime(rec?mul*(1.5-.9*cr2)*(S.aph?S.aph.m0:1):0,ac.currentTime,.5);
       AMB.rl[1].gain.setTargetAtTime(rec?mul*(.3+2.1*cr2)*(S.aph?S.aph.m1:1):0,ac.currentTime,.5);
     }
@@ -601,14 +608,19 @@ function ambTick(){
     /* the synthetic murmur always stays underneath, drifting slowly, so the real clips are mixed with it */
     if(Date.now()>(AMB.wkT||0)){AMB.wkT=Date.now()+1200+Math.random()*2800;AMB.wk=clamp((AMB.wk||0)+(Math.random()-.5)*340,-300,380);AMB.wg=.75+Math.random()*.5}
     AMB.gn.gain.setTargetAtTime(Math.max(0,tg)*(rec?.4*(AMB.wg||1):1),ac.currentTime,.8);
-    AMB.f.frequency.setTargetAtTime(rpn?330:600+500*crl()+(AMB.wk||0),ac.currentTime,.6);
-    if(on&&!rpn&&!anQ()&&!S.pause&&!S.sp&&Date.now()>(S.colAt||0)){S.colAt=Date.now()+4500+Math.random()*9000;crowdColor(vol)}
+    AMB.f.frequency.setTargetAtTime(rpn?330:600+500*crl()+(AMB.wk||0)+(tphK()==='sing'?220:tphK()==='lull'?-160:tphK()==='rest'?120:0),ac.currentTime,.6);
+    if(on&&!rpn&&!anQ()&&!S.pause&&!S.sp&&Date.now()>(S.colAt||0)){S.colAt=Date.now()+(4500+Math.random()*9000)*(tphK()==='lull'?.55:tphK()==='sing'?1.4:tphK()==='rest'?.7:1);crowdColor(vol)}
   }catch(e){}
 }
 /* small crowd moments mixing real clips and synthesised voices: gasps, murmurs of approval, handclaps, a lone whistle, a quick fragment of a chant */
 function crowdColor(vol){
   try{
-    const cr=crl(),r=Math.random(),t=ac.currentTime+.02,rv=stadRev(ac,ac.destination);
+    const cr=crl(),r=Math.random(),t=ac.currentTime+.02,rv=stadRev(ac,ac.destination),tk=tphK();
+    if(tk==='rest'&&Math.random()<.45){/* restless stands: a scatter of whistles */
+      const nw=2+(Math.random()*4|0);for(let i=0;i<nw;i++){const o=ac.createOscillator(),gg=ac.createGain(),fr=2300+Math.random()*1100,d=.4+Math.random()*.7,st=t+Math.random()*1.4;
+        o.type='sine';o.frequency.setValueAtTime(fr,st);o.frequency.linearRampToValueAtTime(fr*(.85+Math.random()*.3),st+d);gg.gain.setValueAtTime(0,st);gg.gain.linearRampToValueAtTime(.035*vol,st+.05);gg.gain.exponentialRampToValueAtTime(.0001,st+d);
+        let nd=gg;if(ac.createStereoPanner){const pn=ac.createStereoPanner();pn.pan.value=(Math.random()-.5)*1.6;gg.connect(pn);nd=pn}o.connect(gg);nd.connect(CB());try{nd.connect(rv)}catch(e){}o.start(st);o.stop(st+d+.05)}return}
+    if(tk==='ant'&&Math.random()<.4){oohFx(true,180+Math.random()*90,1);return}
     if(r<.3&&smpOn()){
       const pl=Object.keys(SMP).filter(k=>SMP[k]&&/^(ch|sw)/.test(k));if(pl.length){const k=pickR(pl),b=SMP[k],d=1.1+Math.random()*1.7,rate=.82+.4*Math.random();
         smpPlay(k,{d,off:Math.random()*Math.max(0,b.duration-d*rate-.1),rate,g:vol*(.12+.3*cr)*(S.derby?1.3:1),fi:.25,fo:.7,hp:140+Math.random()*120,pan:(Math.random()-.5)*1.2,rev:.35});return}
@@ -4625,6 +4637,7 @@ function terraceRender(ctx,dest,t0,tp,vol,cr){
 }
 function chDur(tp){return(O.chs|0)===5?TSTP[tp%6]*16*1000+500:[2150,1500,1450,1500,3300,3700][tp]}
 function chantPick(){
+  if(S.tph&&S.tph.k==='sing'&&Math.random()<.65)return S.tph.tp;
   const H=S.chH||(S.chH=[]);let k,tr=0;do{k=(Math.random()*6)|0}while(H.includes(k)&&tr++<12);H.push(k);if(H.length>3)H.shift();return k;
 }
 function awayAnswer(tp,vol,lead){
@@ -4639,7 +4652,9 @@ function awayAnswer(tp,vol,lead){
 function chantDue(){
   if(S.chAt==null||S.chAt>S.t+4000)S.chAt=S.t+500+Math.random()*1200;
   if(S.t<S.chAt)return false;
-  const e=crl();
+  const e=crl(),tk=tphK();
+  if(tk==='lull'&&e<.7){S.chAt=S.t+600+Math.random()*900;return false}
+  if(tk==='sing'){S.chAt=S.t+380+Math.random()*520;return true}
   if(e<.16&&Math.random()<.7){S.chAt=S.t+500+Math.random()*700;return false}
   S.chAt=S.t+(e>.6?700:1100)+Math.random()*(e>.6?1100:2300);return true;
 }
@@ -4681,7 +4696,7 @@ function chantFx(rep){
     else if((O.chs|0)===5)terraceRender(ac,CB(),ac.currentTime+.05,tp,vol,crl());
     else chantRender(ac,CB(),ac.currentTime+.05,(O.duel&&S.derby?chantSeq(c,tp).map(e=>Object.assign({},e,{pn:-.75})):chantSeq(c,tp)),vol,crl());
   }catch(e){}
-  if((O.chs|0)!==5)setTimeout(()=>{if(!standsBeat(pick(['ole','rock','ultra','stomp']),tp===1||tp===5?3:2,1))rhythmClap(tp===1||tp===5?3:2)},[2150,1500,1450,1500,3300,3700][tp]);
+  if((O.chs|0)!==5&&Math.random()<.6)setTimeout(()=>{if(!standsBeat(pick(['ole','rock','ultra','stomp']),tp===1||tp===5?3:2,1))rhythmClap(tp===1||tp===5?3:2)},[2150,1500,1450,1500,3300,3700][tp]);
   if(O.duel&&S.derby&&M&&M.teams&&!S.demo&&!S.tr&&!S.pso&&!S.duelB){
     const aw=M.teams.find(t=>t!==S.hm);
     if(aw!==undefined&&CHANT[aw]){
@@ -4699,7 +4714,7 @@ function chantFx(rep){
   if(!rep&&!S.demo&&!S.tr&&Math.random()<.55)S.cmem={tp:tp,at:Date.now()+45000+Math.random()*90000};
   const nm=O.names[S.hm]||'',n=nm;
   S.chantTx={t:0,tx:['OLE OLE OLE OLE',n+'! '+n+'!',n+' - '+n+' - '+n,'GO GO GO GO',n+' - LA LA LA LA',n+'!  ...  '+n+'!'][tp],c:flareCol(S.hm)};
-  if((rep|0)<(crl()>.6?2:1)&&!S.demo)setTimeout(()=>{if(S.mode==='play'&&!S.pause&&!S.sp)chantFx((rep|0)+1)},chDur(tp)+350);
+  if((rep|0)<(crl()>.6||tphK()==='sing'?2:1)&&!S.demo)setTimeout(()=>{if(S.mode==='play'&&!S.pause&&!S.sp)chantFx((rep|0)+1)},chDur(tp)+350);
 }
 const STAD=[
   {bg:'#34091a',shirts:['#e9dfcf','#d63848','#8d1a2c','#f2a3ab','#ffd400','#2b3cff'],dens:100},
@@ -6440,6 +6455,7 @@ const INSTR=[
  ['MANAGER CAREER (10.0)','Competitions > Manager Career: pick a club and play whole league seasons. You earn budget for each result (win 3, draw 1, plus 1 for scoring three). Spend 2 to train a player (his weakest skill goes up one, twice per season each) and 5 to sign a star in the transfer window (open at the start of the season and at mid-season); sell a player for 3. Between seasons the young improve and veterans decline or retire. The board sets a target position that tightens every year. Switch it off with Options > Manager Career.'],
  ['HALL OF FAME AND HISTORY (10.0)','Records and Extras > Hall of Fame keeps your personal bests: biggest win, fastest goal, longest unbeaten run, longest-range goal, most goals in a match, hat-tricks, tutorial stars, achievements and stickers. Match History keeps the last 40 matches with scorers and a written match story, also shown on the full-time screen. Options: Match Story and History, Hall of Fame Records.'],
  ['CLUB CREATOR AND FORMATIONS (10.0)','Team and Players > Club Creator: pick any club slot, name it, make a badge from up to three letters in four styles, roll random kit colours or a random squad with 1980s shirt numbers, then fine-tune in the editors. Tactics Board > Formation Library: save a formation into three slots, load it onto either team, mirror it left to right or copy team 1 to team 2.'],
+ ['NEW IN 10.83','SOUND: the stands now move through phases - a murmur, a long sung spell (the same song rolling on, with call and response), a lull, a restless spell of scattered whistles and a tense build-up - each 20-90 seconds, so the crowd has a shape instead of one steady level. The chant drums no longer repeat after every song, and the crowd bus is compressed less so it stays lively late in the match.'],
  ['NEW IN 10.82','FIX: the rainbow after rain and the slow broadcast camera drift were dead code (a duplicate function shadowed them); they now run. Full debug pass: 20 scenario runs (3 views, 5 weathers, empty stadium, derby, sound, shoot-out) with zero errors.'],
  ['NEW IN 10.81','FIX: from 10.75 the game could drop into PHOTO MODE at kick-off and every few minutes (a name clash with the new crowd-texture phases), which hid the HUD, skipped the tunnel, handshake and coin toss and left the camera lost off the pitch. That is fixed. TOP-DOWN VIEWS: the sideline cameraman, ball boys, photographers and pitch invaders now scale with the players and the zoom (they were fixed-size and looked huge on the closer zooms), and top-down tackles now show the lunge: the lead leg stretches out toward the ball with a dust puff.'],
  ['NEW IN 10.80','PRECISE SHOTS (new option, on by default): your shots now go exactly where you aim. The aiming aid only rescues a narrow miss by pulling it just inside the post and never moves an on-target shot, curl from the stick no longer drags ground shots off line, and shooter skill and weak-foot errors add much less random swing (the average error on a test shot fell from about 3 degrees to under 2, and to almost zero for skilled shooters with no aid).'],
@@ -12147,7 +12163,7 @@ function buildMenu(m){
   case'about':
     sp.title='ABOUT KICKOFF 6128';sp.w=330;
     sp.lines=['AN ORIGINAL FIVE-A-SIDE FOOTBALL GAME','A TRIBUTE TO MATCH DAY II','AND THE 8-BIT CLASSICS OF THE AMSTRAD CPC','',
-      'VERSION 10.82','ONE FILE. NO ASSETS. PURE CANVAS.','','CREATED BY M. SOFOPOULOS','MSOFOPOULOS@GMAIL.COM','BUILT WITH CLAUDE','',
+      'VERSION 10.83','ONE FILE. NO ASSETS. PURE CANVAS.','','CREATED BY M. SOFOPOULOS','MSOFOPOULOS@GMAIL.COM','BUILT WITH CLAUDE','',
       'CLUB NAMES ARE USED FOR FUN ONLY','AND ARE NOT AFFILIATED OR OFFICIAL'].concat(ERRL?[''].concat(wrapTxt('LAST ERROR: '+ERRL,46)):[]);
     I.push({k:'act',label:'THE 10.0 STORY',fn:()=>goMenu('ten')});
     I.push({k:'act',label:'BACK',fn:back});
@@ -12636,7 +12652,7 @@ let instEv=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e});
 addEventListener('appinstalled',()=>{instEv=null});
 try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{})})}catch(e){}
-const APPV='10.82';
+const APPV='10.83';
 const UPD={nw:'',st:'',ck:0};
 function updNewer(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<4;i++){const p=x[i]||0,q=y[i]||0;if(p!==q)return p>q}return false}
 async function updCheck(manual){
