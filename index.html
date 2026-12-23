@@ -4836,7 +4836,7 @@ function mosTick(){
   if(S.derby&&(S.mosH|0)!==1+(S.half|0)&&c>240&&c<900){S.mosH=1+(S.half|0);S.mos={t:0,k:Math.random()*4|0,c1:HFC[S.hm]||'#ffd400',c2:'#ffffff'}}
 }
 const UMBC=['#d11f1f','#1f4fd1','#f0f0f0','#1a8a3a','#222233'];
-function fxTick(){
+function rbTick(){
   if(O.scm&&ball){const k=S.sk=S.sk||{x:ball.x,y:ball.y,t:0};k.x+=(ball.x-k.x)*.018;k.y+=(ball.y-k.y)*.018;k.t++}
   if(S.rb>0){S.rb++;if(S.rb>2400)S.rb=0}
   if(O.rbw&&!NET.role&&S.wea===1&&S.tod!==2&&!S.tr&&!S.demo&&!S.pso&&S.mode==='play'&&!S.rbDone){
@@ -6440,6 +6440,7 @@ const INSTR=[
  ['MANAGER CAREER (10.0)','Competitions > Manager Career: pick a club and play whole league seasons. You earn budget for each result (win 3, draw 1, plus 1 for scoring three). Spend 2 to train a player (his weakest skill goes up one, twice per season each) and 5 to sign a star in the transfer window (open at the start of the season and at mid-season); sell a player for 3. Between seasons the young improve and veterans decline or retire. The board sets a target position that tightens every year. Switch it off with Options > Manager Career.'],
  ['HALL OF FAME AND HISTORY (10.0)','Records and Extras > Hall of Fame keeps your personal bests: biggest win, fastest goal, longest unbeaten run, longest-range goal, most goals in a match, hat-tricks, tutorial stars, achievements and stickers. Match History keeps the last 40 matches with scorers and a written match story, also shown on the full-time screen. Options: Match Story and History, Hall of Fame Records.'],
  ['CLUB CREATOR AND FORMATIONS (10.0)','Team and Players > Club Creator: pick any club slot, name it, make a badge from up to three letters in four styles, roll random kit colours or a random squad with 1980s shirt numbers, then fine-tune in the editors. Tactics Board > Formation Library: save a formation into three slots, load it onto either team, mirror it left to right or copy team 1 to team 2.'],
+ ['NEW IN 10.82','FIX: the rainbow after rain and the slow broadcast camera drift were dead code (a duplicate function shadowed them); they now run. Full debug pass: 20 scenario runs (3 views, 5 weathers, empty stadium, derby, sound, shoot-out) with zero errors.'],
  ['NEW IN 10.81','FIX: from 10.75 the game could drop into PHOTO MODE at kick-off and every few minutes (a name clash with the new crowd-texture phases), which hid the HUD, skipped the tunnel, handshake and coin toss and left the camera lost off the pitch. That is fixed. TOP-DOWN VIEWS: the sideline cameraman, ball boys, photographers and pitch invaders now scale with the players and the zoom (they were fixed-size and looked huge on the closer zooms), and top-down tackles now show the lunge: the lead leg stretches out toward the ball with a dust puff.'],
  ['NEW IN 10.80','PRECISE SHOTS (new option, on by default): your shots now go exactly where you aim. The aiming aid only rescues a narrow miss by pulling it just inside the post and never moves an on-target shot, curl from the stick no longer drags ground shots off line, and shooter skill and weak-foot errors add much less random swing (the average error on a test shot fell from about 3 degrees to under 2, and to almost zero for skilled shooters with no aid).'],
  ['NEW IN 10.79','JUMP AND DIVE ANIMATION: jumps now have phases - a crouch at take-off, a knee-driving rise with the trailing leg back, a tucked apex, reaching legs and lowered arms on the way down, and a bent-knee landing that absorbs the impact (outfielders and keepers). Keeper dives start upright and stretch into the dive, with the arms reaching out progressively, instead of snapping flat at once.'],
@@ -8979,7 +8980,7 @@ function extraTick(){skTick();emptyTick();memTick();quirkTick();
   if(S.pv)pvTick();
   rsTick();fmTick();autoTick();
   springTick();scxTick();gkTick();shieldTick();windTick();swapTick();
-  mgrTick();medTick();walkOffTick();ambTick();bbTick();wallTick();fxTick();lostTick();banTick();blTick();atTick();fkxTick();subHintTick();banTick2();endWatch();wnTick();guard(markTick);guard(tkTick);guard(mosTick);guard(dustTick);guard(exoTick);guard(fxTick);guard(micTick);guard(kioskTick);guard(mascotTick);guard(radTick);if(S.so&&++S.so.t>=520)soEnd();
+  mgrTick();medTick();walkOffTick();ambTick();bbTick();wallTick();rbTick();fxTick();lostTick();banTick();blTick();atTick();fkxTick();subHintTick();banTick2();endWatch();wnTick();guard(markTick);guard(tkTick);guard(mosTick);guard(dustTick);guard(exoTick);guard(fxTick);guard(micTick);guard(kioskTick);guard(mascotTick);guard(radTick);if(S.so&&++S.so.t>=520)soEnd();
   if(S.mode==='play'&&!S.menu.length&&!S.wo&&!S.pg&&!S.tn&&!S.tr&&!S.pso&&!S.demo&&!NET.role&&S.tod===2&&O.flf){
     if(S.flAt===undefined)S.flAt=(!S.flDone&&Math.random()<.1)?Math.floor(S.halfLen*(.3+Math.random()*.5)):-1;
     if(S.flAt>=0&&!S.pause&&!S.fOut&&S.clock>=S.flAt){dropMark();S.fOut={t:0,dur:380+((Math.random()*260)|0),live:1};S.flDone=1;S.flAt=-1;S.msg='FLOODLIGHT FAILURE';S.msgT=120;say('THE FLOODLIGHTS HAVE FAILED! PLAY IS SUSPENDED');whistle()}
@@ -12146,7 +12147,7 @@ function buildMenu(m){
   case'about':
     sp.title='ABOUT KICKOFF 6128';sp.w=330;
     sp.lines=['AN ORIGINAL FIVE-A-SIDE FOOTBALL GAME','A TRIBUTE TO MATCH DAY II','AND THE 8-BIT CLASSICS OF THE AMSTRAD CPC','',
-      'VERSION 10.81','ONE FILE. NO ASSETS. PURE CANVAS.','','CREATED BY M. SOFOPOULOS','MSOFOPOULOS@GMAIL.COM','BUILT WITH CLAUDE','',
+      'VERSION 10.82','ONE FILE. NO ASSETS. PURE CANVAS.','','CREATED BY M. SOFOPOULOS','MSOFOPOULOS@GMAIL.COM','BUILT WITH CLAUDE','',
       'CLUB NAMES ARE USED FOR FUN ONLY','AND ARE NOT AFFILIATED OR OFFICIAL'].concat(ERRL?[''].concat(wrapTxt('LAST ERROR: '+ERRL,46)):[]);
     I.push({k:'act',label:'THE 10.0 STORY',fn:()=>goMenu('ten')});
     I.push({k:'act',label:'BACK',fn:back});
@@ -12635,7 +12636,7 @@ let instEv=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e});
 addEventListener('appinstalled',()=>{instEv=null});
 try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{})})}catch(e){}
-const APPV='10.81';
+const APPV='10.82';
 const UPD={nw:'',st:'',ck:0};
 function updNewer(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<4;i++){const p=x[i]||0,q=y[i]||0;if(p!==q)return p>q}return false}
 async function updCheck(manual){

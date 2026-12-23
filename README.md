@@ -34,6 +34,11 @@ Kickoff 6128 is an original tribute to *Match Day II* on the Amstrad CPC. It use
 
 ## Release notes
 
+### 10.82
+
+- Fixed: the rainbow after rain and the slow broadcast camera drift were dead code (a duplicate function shadowed them); they now run.
+- Full debug pass: 20 scenario runs (3 views, 5 weathers, empty stadium, derby, sound, shoot-out) with zero errors.
+
 ### 10.81
 - FIX: from 10.75 the game could drop into PHOTO MODE at kick-off and every few minutes (a name clash with the new crowd-texture phases), which hid the HUD, skipped the tunnel, handshake and coin toss and left the camera lost off the pitch.
 - That is fixed.
