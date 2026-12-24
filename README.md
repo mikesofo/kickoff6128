@@ -34,6 +34,16 @@ Kickoff 6128 is an original tribute to *Match Day II* on the Amstrad CPC. It use
 
 ## Release notes
 
+### 10.86
+
+- Possession: a player on the ball is no longer robbed by a rival who is merely nearby (he must be clearly closer or lunging), and heavy touches with nobody close are rare.
+- Home end: louder than the away end; an extra roar layer when the home side scores, a muted response to away goals; home keeper penalty saves set the stands off, away keeper saves draw groans and boos.
+- Fixed a crash when VAR cancelled a goal and the defending team had no keeper.
+
+### 10.85
+
+- Title poster: the rotating NEW strip now lists the latest features (drone camera, floodlit nights, living stands, keeper volleys, real turning, precise shots).
+
 ### 10.84
 
 - Fixed: night games in the top-down views were far too dark. The whole visible pitch is now evenly floodlit and the light pools scale with the zoom.
