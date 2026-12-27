@@ -742,6 +742,20 @@ function booFx(){
 }
 /* claps: short bandpassed noise bursts */
 let CLAPB=null;
+function waveFx(){
+  const vol=L_VOL[O.sound]*CHV('vc');if(!vol||S.empty||S.demo)return;
+  try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
+    const t=ac.currentTime+.03,D=3.9,n=ac.sampleRate*D|0,buf=ac.createBuffer(1,n,ac.sampleRate),d=buf.getChannelData(0);
+    for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
+    const src=ac.createBufferSource(),bp=ac.createBiquadFilter(),gn=ac.createGain();
+    src.buffer=buf;bp.type='bandpass';bp.Q.value=.7;bp.frequency.setValueAtTime(800,t);bp.frequency.linearRampToValueAtTime(1500,t+D*.5);bp.frequency.linearRampToValueAtTime(900,t+D);
+    gn.gain.setValueAtTime(.0001,t);gn.gain.linearRampToValueAtTime(.2*vol,t+D*.5);gn.gain.linearRampToValueAtTime(.0001,t+D);
+    let out=gn;if(ac.createStereoPanner){const pn=ac.createStereoPanner();pn.pan.setValueAtTime(-.9,t);pn.pan.linearRampToValueAtTime(.9,t+D);gn.connect(pn);out=pn}
+    src.connect(bp);bp.connect(gn);out.connect(CB());try{out.connect(stadRev(ac,ac.destination))}catch(e){}src.start(t);
+    oohFx(true,170+Math.random()*60,.8);
+    for(let i=0;i<9;i++)clap1(t+.3+i*.4+Math.random()*.1,vol*.05);
+  }catch(e){}
+}
 function clap1(t,v,fr){
   if(!CLAPB){const n=ac.sampleRate*.06|0;CLAPB=ac.createBuffer(1,n,ac.sampleRate);const d=CLAPB.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2.2)}
   const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g2=ac.createGain();
@@ -1127,7 +1141,7 @@ function hapList(){
     L.push(['FLARES THROWN ON THE PITCH',()=>{if(!S.thr)thrStart('f')}]);
     L.push(['BOTTLES THROWN ON THE PITCH',()=>{if(!S.thr&&!thrStart('b'))thrStart('b',1)}]);
     L.push(['FLARES LIT IN THE STANDS',()=>pyroStart()]);
-    L.push(['STADIUM WAVE',()=>{if(!S.wave){S.wave={x:-30,laps:3};say('THE FANS START A WAVE')}}]);
+    L.push(['STADIUM WAVE',()=>{if(!S.wave){S.wave={x:-30,laps:3};waveFx();say('THE FANS START A WAVE')}}]);
   }
   L.push(['FLOODLIGHT FAILURE - PLAY STOPS',()=>{if(!S.fOut){dropMark();S.fOut={t:0,dur:380+((Math.random()*260)|0),live:1};S.flDone=1;S.msg='FLOODLIGHT FAILURE';S.msgT=120;say('THE FLOODLIGHTS HAVE FAILED! PLAY IS SUSPENDED');whistle()}}]);
   L.push(['PLAY ON IN THE DARK',()=>evSet(1)]);
@@ -3337,6 +3351,10 @@ function aiMove(p){
     }
   }
   if(!chase&&owner&&owner.tm===p.tm&&p!==owner){const lm=offLimit(p.tm);tx=p.tm?Math.max(tx,lm):Math.min(tx,lm)}
+  if(cpu&&!p.gk&&owner&&owner.tm===p.tm&&p!==owner&&!owner.gk&&!S.sp){/* the late runner: when the ball is wide near the byline, one man peels off to the edge of the box to meet the cutback */
+    const g2=p.tm?X0:X1;if(Math.abs(g2-owner.x)<90&&Math.abs(owner.y-CY)>GH+3){const spX=g2+(g2<CX?1:-1)*PBD*.85,sy=CY+(owner.y<CY?9:-9);
+      const rn=players.filter(q=>q.tm===p.tm&&!q.gk&&q!==owner&&!HU.some(h=>h.ctrl===q)).sort((a,b)=>Math.hypot(a.x-spX,a.y-sy)-Math.hypot(b.x-spX,b.y-sy))[0];
+      if(rn===p){tx=spX;ty=sy}}}
   p.th--;
   if(cpu&&!p.lunge&&p.tc<=0&&owner&&!owner.gk&&owner.tm!==p.tm){const dd=dist(p,owner);if(dd<12&&dd>5&&Math.random()<.0035*[1,1.6,1,.6][styOf(teamOf(p.tm))]*(.8+.1*(p.rt?p.rt.tkl:3))*(S.derby?.7:1)){p.fx=(owner.x-p.x)/dd;p.fy=(owner.y-p.y)/dd;p.lunge=10;p.tc=80}}
   if(!p.gk&&!p.jz&&p.cd<=0&&ball.z>9&&ball.z<26&&dist(p,ball)<16&&Math.random()<.3)jump(p);
@@ -3347,6 +3365,14 @@ function aiMove(p){
     const tu=S.tr&&S.tr.tut;
     if(!tu&&p.th<=0&&dg>=125&&Math.random()<(dspOn(teamOf(p.tm))?.004:.0015)*wxLob()){kickBall(p,gx-p.x,CY-p.y,.7+.3*Math.random(),0,true);p.th=50}
     let _sh=0;
+    /* v10.87 CUTBACK: a winger who reaches the byline wide of the goal pulls the ball back low and hard to a teammate arriving at the edge of the box */
+    if(!tu&&p.th<=0&&dg<58&&Math.abs(p.y-CY)>GH+3&&!S.sp&&Math.random()<.45){
+      const spX=gx+(gx<CX?1:-1)*PBD*.85,cq=players.filter(q=>q.tm===p.tm&&!q.gk&&q!==p&&Math.abs(q.x-spX)<28&&Math.abs(q.y-CY)<32&&dist(q,p)>16&&dist(q,p)<95&&!players.some(o=>o.tm!==p.tm&&!o.gk&&dist(o,q)<9)).sort((a,b)=>dist(a,{x:spX,y:CY})-dist(b,{x:spX,y:CY}))[0];
+      if(cq){const lx=cq.x+clamp(cq.vx*10,-8,8),ly=cq.y+clamp(cq.vy*10,-8,8),dd=Math.hypot(lx-p.x,ly-p.y)||1;S.pf=1;kickBall(p,lx-p.x,ly-p.y,clamp((clamp(2.6+dd*.03,3,4.6)-1.3)/3.7,.5,.95),0,false);
+        S.cbk={q:cq,t:S.t,tm:p.tm};S.cbN=(S.cbN||[0,0]);S.cbN[teamOf(p.tm)]++;p.th=45;S.msg='CUTBACK!';S.msgT=45;
+        if(Math.random()<.7)say(pick(['A CUTBACK FROM THE BYLINE - HE HAS SPACE AT THE EDGE OF THE BOX!','HE GETS TO THE BYLINE AND PULLS IT BACK - A GREAT CHANCE!','DRIVEN BACK ACROSS THE FACE OF GOAL FOR THE RUNNER']));
+        crowdReact('shot');return}
+    }
     if(!tu&&p.th<=0&&!p.gk){
       const mt=players.filter(q=>q.tm===p.tm&&!q.gk&&q!==p&&(q.x-p.x)*dir>2&&dist(q,p)>16&&dist(q,p)<150&&!players.some(o=>o.tm!==p.tm&&!o.gk&&dist(o,q)<10))
         .sort((x,y)=>(Math.abs(gx-x.x)+Math.abs(x.y-CY)*.5)-(Math.abs(gx-y.x)+Math.abs(y.y-CY)*.5))[0];
@@ -3356,6 +3382,7 @@ function aiMove(p){
         if(Math.random()<.5)doThrough(p,null,Math.random()<.12);else doPass(p,p.fx,p.fy);p.th=36;return}
       else if(zone&&!mt)_sh=dg<70?(Math.random()<.2):0;
     }
+    if(S.cbk&&S.cbk.q===p&&S.t-S.cbk.t<100&&dg<110){if(Math.random()<.8){_sh=1;p.th=0}S.cbk=null}
     if(p.th<=0&&(tu?dg<55&&Math.abs(p.y-CY)<64:_sh&&dg<130)){
       const ay=CY+rnd(-GH*.7,GH*.7)*(1.15-D.aim*.3);
       kickBall(p,gx-p.x,ay-p.y,.7+.3*D.aim*Math.random(),rnd(-1,1)*.012*D.aim);
@@ -4693,6 +4720,7 @@ function memTick(){
 }
 function chantFx(rep){
   if(S.empty||!L_VOL[O.sound]||S.hm<0||!O.chn||anQ())return;
+  if(!rep)try{pyroCue()}catch(e){}
   const c=CHANT[S.hm]||CHANT[0],tp=rep?(S.chN|0):(S.chN=(()=>{const m=chantMood();return m>=0?m:chantPick()})());
   const vol=L_VOL[O.sound]*CHV('vc');
   try{
@@ -6472,6 +6500,7 @@ const INSTR=[
  ['MANAGER CAREER (10.0)','Competitions > Manager Career: pick a club and play whole league seasons. You earn budget for each result (win 3, draw 1, plus 1 for scoring three). Spend 2 to train a player (his weakest skill goes up one, twice per season each) and 5 to sign a star in the transfer window (open at the start of the season and at mid-season); sell a player for 3. Between seasons the young improve and veterans decline or retire. The board sets a target position that tightens every year. Switch it off with Options > Manager Career.'],
  ['HALL OF FAME AND HISTORY (10.0)','Records and Extras > Hall of Fame keeps your personal bests: biggest win, fastest goal, longest unbeaten run, longest-range goal, most goals in a match, hat-tricks, tutorial stars, achievements and stickers. Match History keeps the last 40 matches with scorers and a written match story, also shown on the full-time screen. Options: Match Story and History, Hall of Fame Records.'],
  ['CLUB CREATOR AND FORMATIONS (10.0)','Team and Players > Club Creator: pick any club slot, name it, make a badge from up to three letters in four styles, roll random kit colours or a random squad with 1980s shirt numbers, then fine-tune in the editors. Tactics Board > Formation Library: save a formation into three slots, load it onto either team, mirror it left to right or copy team 1 to team 2.'],
+ ['NEW IN 10.87','CUTBACKS: a winger who reaches the byline wide of the goal can pull the ball back low and hard to a teammate, and one man peels off to the edge of the box as the late runner, who often shoots first time. The commentary calls it. WAVE SOUND: a Mexican wave now carries a rustling swell that travels across the speakers from left to right with every lap, with a rising ooh and clapping. FLARE CHOREOGRAPHY: in derbies, at big home grounds and during a long sung spell the home end can light its flares one after another along the stand, each with a hiss, pulsing in time with the song.'],
  ['NEW IN 10.86','POSSESSION: a player on the ball is no longer robbed by a rival who is merely nearby - the rival has to be clearly closer or actually lunging into a tackle - and heavy touches with no opponent close are now rare. HOME END: the home fans are louder (ambient bed, chants) and the away end answers more quietly. When the home side scores the stands erupt with an extra roar layer; an away goal gets only a thin, muted response (and boos). A home keeper saving a penalty or shoot-out kick sets the home end off, while an away keeper\'s penalty save draws groans and boos. FIX: a VAR-cancelled goal when the defending team had no keeper (sent off) no longer crashes.'],
  ['NEW IN 10.85','TITLE POSTER: the rotating NEW strip on the title screen now lists the latest features (drone camera, floodlit nights in every view, the singing and whistling stands, keeper volleys, real turning, precise shots).'],
  ['NEW IN 10.84','FIX: night games in the top-down views were far too dark - the floodlight pools were placed for the isometric view and fell off screen when zoomed in, leaving only a small light around the ball. The whole visible pitch is now evenly floodlit and the pools scale with the zoom. DRONE CAMERA: the cable skycam is replaced by a small camera drone (four spinning rotors, gimbal camera, blinking lights) that hovers after the ball. The option is renamed DRONE CAMERA.'],
@@ -7172,20 +7201,36 @@ function pyroAway(excl){
   if(excl){p.fl=p.fl.filter(f=>f.a);p.sm=p.sm.filter(q=>q.aw);p.c=col}
   for(let i=0;i<n;i++)p.fl.push({x:A0+10+Math.random()*120,y:34+Math.random()*24,ph:Math.random()*6.28,c:col,a:1});
 }
-function pyroStart(col,only){
+function pyroStart(col,only,ch){
   if(S.empty)return;
   const n=5+((Math.random()*4)|0),fl=[],lo=S.awk?(S.awL?160:0):0,hi=S.awk?(S.awL?W*1.4:420):W*1.4;
   for(let i=0;i<n;i++)fl.push({x:lo+Math.random()*(hi-lo),y:32+Math.random()*28,ph:Math.random()*6.28,c:col||flareCol(S.hm)});
-  S.pyro={t:0,c:col||flareCol(S.hm),fl,sm:[],halt:Math.random()<(S.derby?.3:.15)};S.pyroN=(S.pyroN||0)+1;if(S.awk&&S.derby&&!only)pyroAway();crowdBump(1);setTimeout(chantFx,400);
+  fl.sort((a,b)=>a.x-b.x);if(ch)fl.forEach((f,i)=>f.d=i*13+((Math.random()*6)|0));/* choreography: the flares are lit one after another along the stand, in time with the chant */
+  S.pyro={t:0,c:col||flareCol(S.hm),fl,sm:[],ch:ch?1:0,halt:Math.random()<(S.derby?.3:.15)};S.pyroN=(S.pyroN||0)+1;if(S.awk&&S.derby&&!only)pyroAway();crowdBump(1);if(!ch)setTimeout(chantFx,400);
   if(S.derby)say('FLARES IN THE STANDS!');
   beep(200,.25,'sawtooth',.02);
+}
+function flareHiss(fx){
+  const vol=L_VOL[O.sound]*CHV('vc');if(!vol||S.demo)return;
+  try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const t=ac.currentTime+.01,D=.9,n=ac.sampleRate*D|0,buf=ac.createBuffer(1,n,ac.sampleRate),d=buf.getChannelData(0);
+    for(let i=0;i<n;i++)d[i]=Math.random()*2-1;const src=ac.createBufferSource(),hp=ac.createBiquadFilter(),gn=ac.createGain();
+    src.buffer=buf;hp.type='highpass';hp.frequency.value=3200;gn.gain.setValueAtTime(.0001,t);gn.gain.linearRampToValueAtTime(.05*vol,t+.06);gn.gain.exponentialRampToValueAtTime(.0001,t+D);
+    let out=gn;if(ac.createStereoPanner){const pn=ac.createStereoPanner();pn.pan.value=clamp(((fx%(W*1.4))/(W*1.4))*2-1,-1,1)*.8;gn.connect(pn);out=pn}
+    src.connect(hp);hp.connect(gn);out.connect(CB());src.start(t)}catch(e){}
+}
+function pyroCue(){
+  if(!O.pyro||S.empty||S.pyro||S.demo||S.tr||S.pso||S.hm<0||S.mode!=='play'||S.menu.length||S.derbyFl===undefined)return;
+  const big=S.derby||paoHome()||(S.tph&&S.tph.k==='sing'&&crl()>.55);if(!big||S.t-(S.pyCueT||-99999)<5400)return;
+  if(Math.random()>(S.derby?.35:.14))return;S.pyCueT=S.t;pyroStart(undefined,undefined,1);
+  say(pick(['THE HOME END LIGHTS THE FLARES IN TIME WITH THE SONG','FLARES ALONG THE STAND - THE ULTRAS ARE IN FULL VOICE','A WALL OF SMOKE AND SONG FROM THE HOME END']));
 }
 function pyroTick(){
   const p=S.pyro;if(!p)return;
   p.t++;
+  for(const f of p.fl)if(f.d!=null&&p.t===f.d+1)flareHiss(f.x);
   if(p.t<620&&p.t%240===0&&S.hm>=0)chantFx();
   const wf=S.wea===3?.2:S.wea===2?.3:S.wea===1?.45:1,wd=(S.wea===2||S.wea===3)?(windV()[0]||0)*.25:0;
-  if(p.t<620&&p.t%3===0)for(const f of p.fl)if(p.sm.length<80&&Math.random()<wf)p.sm.push({col:f.c,aw:f.a,x:f.x+rnd(-3,3),y:f.y+6,r:7,a:.16*(.4+.6*wf),vx:rnd(-.12,.2),vy:rnd(.08,.2),l:0});
+  if(p.t<620&&p.t%3===0)for(const f of p.fl)if(p.sm.length<80&&Math.random()<wf&&p.t>=(f.d||0))p.sm.push({col:f.c,aw:f.a,x:f.x+rnd(-3,3),y:f.y+6,r:7,a:.16*(.4+.6*wf),vx:rnd(-.12,.2),vy:rnd(.08,.2),l:0});
   for(const q of p.sm){q.l++;q.x+=q.vx+wd;q.y+=q.vy;q.r+=.13;q.a*=wf<1?.9978-(1-wf)*.03:.9978}
   p.sm=p.sm.filter(q=>q.a>.008&&q.y<H);
   if(p.t>900&&!p.sm.length)S.pyro=null;
@@ -7195,7 +7240,8 @@ function drawPyro(){
   const sh=Math.round(cam*CRF);
   if(p.t<620){
     for(const f of p.fl){
-      const x=f.x-sh*1-(!f.a&&(f.x-sh)>W*1.2?W*1.4:0),k=.7+.3*Math.sin(p.t*.4+f.ph),fade=p.t>540?(620-p.t)/80:1;
+      if(p.t<(f.d||0))continue;
+      const x=f.x-sh*1-(!f.a&&(f.x-sh)>W*1.2?W*1.4:0),k=.7+.3*Math.sin(p.t*.4+f.ph)+(p.ch?.35*Math.max(0,Math.sin(p.t*.1047)):0),fade=p.t>540?(620-p.t)/80:1;
       if(x<-10||x>W+10)continue;
       {const rc=rgbOf(f.c);g.fillStyle='rgba('+rc[0]+','+rc[1]+','+rc[2]+','+(.17*k*fade)+')';g.beginPath();g.arc(x,f.y,9*k,0,6.2832);g.fill();}
       g.fillStyle=f.c;g.globalAlpha=fade;g.fillRect(x-1,f.y-1,2.4,2.4+k);g.globalAlpha=1;
@@ -9029,10 +9075,10 @@ function extraTick(){skTick();emptyTick();memTick();quirkTick();
   }
   {const want=O.music&&L_VOL[O.sound]>0&&!S.ttx&&!S.demo&&!S.edit&&!NET.role&&((S.mode==='menu'&&S.menu.length&&!S.boot&&!O.mto)||(S.boot&&S.boot.ttl&&ac&&ac.state==='running'));
    if(want&&!MUSON){MUSON=true;MUSP=0;musCycle()}else if(!want&&MUSON)musStop()}
-  if(S.wave){S.wave.x+=1.9;if(S.wave.x>W+30){if(--S.wave.laps>0)S.wave.x=-30;else{S.wave=null;S.waveT=S.t}}}
+  if(S.wave){S.wave.x+=1.9;if(S.wave.x>W+30){if(--S.wave.laps>0){S.wave.x=-30;waveFx()}else{S.wave=null;S.waveT=S.t}}}
   else if(S.mode==='play'&&!S.menu.length&&!S.wo&&!S.pg&&!S.tn&&!S.demo&&!S.tr&&!S.pso&&!S.pause&&S.hm>=0&&!S.empty&&!S.pyro&&S.t-(S.waveT||0)>1500&&(S.cr||0)<.5&&S.clock>S.halfLen*.2){
     const lead=S.score[0]-S.score[1],dull=S.score[0]+S.score[1]===0;
-    if((lead>=2||dull||Math.abs(lead)<=1&&S.clock>S.halfLen*.4)&&Math.random()<.0025){S.wave={x:-30,laps:3};say(pick(['A MEXICAN WAVE GOES AROUND THE STADIUM','THE CROWD IS BORED - HERE COMES THE WAVE','THE FANS START A WAVE']))}
+    if((lead>=2||dull||Math.abs(lead)<=1&&S.clock>S.halfLen*.4)&&Math.random()<.0025){S.wave={x:-30,laps:3};waveFx();say(pick(['A MEXICAN WAVE GOES AROUND THE STADIUM','THE CROWD IS BORED - HERE COMES THE WAVE','THE FANS START A WAVE']))}
   }
   if(S.mode==='play'&&!S.menu.length&&!S.wo&&!S.pg&&!S.tn&&!S.demo&&!S.tr&&!S.pso&&S.hm>=0){
     if(S.derby&&!S.empty&&O.tft&&!S.tfsD&&!S.tfs&&!NET.role&&!S.demo&&S.clock<300&&M.teams){S.tfsD=1;S.tfs={t:0};cheer();say('BOTH ENDS UNVEIL THEIR DERBY TIFO')}
@@ -12183,7 +12229,7 @@ function buildMenu(m){
   case'about':
     sp.title='ABOUT KICKOFF 6128';sp.w=330;
     sp.lines=['AN ORIGINAL FIVE-A-SIDE FOOTBALL GAME','A TRIBUTE TO MATCH DAY II','AND THE 8-BIT CLASSICS OF THE AMSTRAD CPC','',
-      'VERSION 10.86','ONE FILE. NO ASSETS. PURE CANVAS.','','CREATED BY M. SOFOPOULOS','MSOFOPOULOS@GMAIL.COM','BUILT WITH CLAUDE','',
+      'VERSION 10.87','ONE FILE. NO ASSETS. PURE CANVAS.','','CREATED BY M. SOFOPOULOS','MSOFOPOULOS@GMAIL.COM','BUILT WITH CLAUDE','',
       'CLUB NAMES ARE USED FOR FUN ONLY','AND ARE NOT AFFILIATED OR OFFICIAL'].concat(ERRL?[''].concat(wrapTxt('LAST ERROR: '+ERRL,46)):[]);
     I.push({k:'act',label:'THE 10.0 STORY',fn:()=>goMenu('ten')});
     I.push({k:'act',label:'BACK',fn:back});
@@ -12672,7 +12718,7 @@ let instEv=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e});
 addEventListener('appinstalled',()=>{instEv=null});
 try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{})})}catch(e){}
-const APPV='10.86';
+const APPV='10.87';
 const UPD={nw:'',st:'',ck:0};
 function updNewer(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<4;i++){const p=x[i]||0,q=y[i]||0;if(p!==q)return p>q}return false}
 async function updCheck(manual){

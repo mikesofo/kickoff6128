@@ -34,6 +34,12 @@ Kickoff 6128 is an original tribute to *Match Day II* on the Amstrad CPC. It use
 
 ## Release notes
 
+### 10.87
+
+- Cutbacks: wingers at the byline can pull the ball back to a late runner at the edge of the box, who often shoots first time.
+- Wave sound: the Mexican wave now has a swell that travels left to right across the speakers each lap.
+- Flare choreography: the home end can light flares one by one along the stand, with a hiss each, pulsing in time with the song.
+
 ### 10.86
 
 - Possession: a player on the ball is no longer robbed by a rival who is merely nearby (he must be clearly closer or lunging), and heavy touches with nobody close are rare.
