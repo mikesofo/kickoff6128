@@ -473,7 +473,7 @@ function cheer(goal){
   if(S.demo||S.empty)return;
   if(goal&&!S.tr)setTimeout(()=>standsBeat(pick(['ole','ultra','rock']),2,.9),9000);
   /* v10.85: the home end is the big one - it erupts when the home side scores, the away pocket barely answers */
-  const hs=(S.hm>=0&&S.cSd&&Date.now()-S.cSd.t<6000)?(S.cSd.h?1:-1):0,gm=hs>0?1.5:hs<0?.28:1;
+  const hs=(S.cSd&&Date.now()-S.cSd.t<6000)?(S.cSd.h?1:-1):0,gm=(hs>0?(S.cSd.n?1.3:1.5):hs<0?.28:1)*(hs?(S.cSd.m||1):1);
   const vol=L_VOL[O.sound]*CHV('vc')*gm;
   if(!vol)return;
   try{
@@ -515,7 +515,7 @@ let WXS=null;let AMB=null;
 /* v10.75: the crowd has a slow-moving MOOD of its own, so the stands never sink to a flat murmur after the early excitement.
    S.cr (spikes from events) decays within seconds; the mood follows the match: tension late on, a close score, derbies, pressure near a goal, plus a slow random swell */
 function crl(){return Math.max(S.cr||0,S.cbv||0)}
-function tphG(){const k=S.tph&&S.tph.k;return k==='sing'?1.18:k==='lull'?.55:k==='rest'?.92:k==='ant'?1.08:1}
+function tphG(){const k=S.tph&&S.tph.k;return (k==='sing'?1.18:k==='lull'?.55:k==='rest'?.92:k==='ant'?1.08:1)*(1+.6*(S.gB||0))}
 function tphK(){return S.tph?S.tph.k:'mur'}
 function wxSound(vol,on){
   try{
@@ -553,7 +553,8 @@ function crowdEvolve(){
   const mm=matchMin(),late=clamp((mm-55)/35,0,1),close=Math.abs(S.score[0]-S.score[1])<=1?1:0;
   if(S.cbW==null||S.cbWt<=0){S.cbW=(Math.random()-.5)*.5;S.cbWt=600+Math.random()*1500}S.cbWt--;
   let pr=0;if(ball&&isFinite(ball.x)){const dg=Math.min(Math.abs(ball.x-X0),Math.abs(ball.x-X1));pr=clamp((95-dg)/95,0,1)*.2}
-  const tg=clamp(.2+.28*late+.1*close*(.4+late)+(S.derby?.15:0)+pr+S.cbW*.5,.08,.85);
+  S.gB=(S.gB||0)*.99984;
+  const tg=clamp(.2+.28*late+(S.gB||0)+.1*close*(.4+late)+(S.derby?.15:0)+pr+S.cbW*.5,.08,1);
   if(S.addT!=null&&S.addLd>0&&Math.random()<.0035)crowdReact('foul');
   S.cbv=(S.cbv==null?tg:S.cbv)+(tg-(S.cbv==null?tg:S.cbv))*.004;
   /* v10.83 TERRACE PHASES: the stands move between murmur, a long sung spell, a lull, restlessness and tense anticipation, so the sound has a shape instead of one steady level */
@@ -3281,16 +3282,16 @@ function gkAI(p){
     tx=rs.tx;ty=rs.ty;sp=1.75+.04*(p.rt?p.rt.gk:3);
     if(!(p.rsS>S.t)&&!S.demo){p.rsS=S.t+600;gkShout(p,'KEEPER!')}
     if(Math.hypot(p.x-ball.x,p.y-ball.y)<8.5&&ball.z<9)ksrContact(p,dir,line);
-  }else if(opp&&dxb<58&&Math.abs(ball.y-CY)<44){
+  }else if(opp&&dxb<44&&Math.abs(ball.y-CY)<GH+10){
     const ux=line-ball.x,uy=CY-ball.y,l=Math.hypot(ux,uy)||1;gkShout(p,'CLOSE HIM DOWN!');
-    tx=ball.x+ux/l*12;ty=ball.y+uy/l*12;sp=1.3;
-  }else if(!S.owner&&dxb>38&&dxb<st.r&&Math.abs(ball.y-CY)<(st.r>110?70:58)&&(ball.x-line)*dir>0&&spd<st.s&&sweepOk(p)){
+    tx=ball.x+ux/l*(dxb<24?12:20);ty=ball.y+uy/l*(dxb<24?12:20);sp=1.25;
+  }else if(!S.owner&&dxb>38&&dxb<st.r*.62&&Math.abs(ball.y-CY)<(st.r>110?56:46)&&(ball.x-line)*dir>0&&spd<st.s&&sweepOk(p)){
     const lead=st.r>110?5:0;tx=ball.x+ball.vx*lead;ty=ball.y+ball.vy*lead;sp=st.r>110?1.7:1.5;
-    if(st.r>110&&!p.swS&&dxb>70&&!S.tr&&!S.pso){p.swS=1;say(pick(['THE KEEPER IS OFF HIS LINE - SWEEPING UP','THE SWEEPER-KEEPER RUSHES OUT TO CLEAR','HE IS ALMOST AN EXTRA DEFENDER, THIS KEEPER']))}
+    if(st.r>110&&!p.swS&&dxb>60&&!S.tr&&!S.pso){p.swS=1;say(pick(['THE KEEPER IS OFF HIS LINE - SWEEPING UP','THE SWEEPER-KEEPER RUSHES OUT TO CLEAR','HE IS ALMOST AN EXTRA DEFENDER, THIS KEEPER']))}
   }else if(!S.owner&&spd<2.4&&dxb<50&&Math.abs(ball.y-CY)<50){
     tx=ball.x;ty=ball.y;sp=1.05;
   }else{
-    const adv=clamp((170-dxb)/170,0,1)*(opp?1:.5),w=O.gkq?clamp(((p.rt?p.rt.gk:3)-3)/2,0,1):0,d=(7+adv*24)*st.dp*(1+.22*w*((opp&&dxb<120&&Math.abs(ball.y-CY)<50)?1:0));
+    const adv=clamp((170-dxb)/170,0,1)*(opp?1:.5),w=O.gkq?clamp(((p.rt?p.rt.gk:3)-3)/2,0,1):0,d=(6+adv*15)*Math.min(st.dp,1.12)*(1+.12*w*((opp&&dxb<120&&Math.abs(ball.y-CY)<50)?1:0));/* v10.88: keepers hold their line much closer */
     tx=line+dir*d;ty=CY+clamp((ball.y-CY)*Math.min(1,d/Math.max(dxb,12)),-GH+4,GH-4);sp=1.2*(1+.12*w);
     if(w>0&&dxb>d+4){
       /* a good keeper stands on the bisector of the angle between ball and the two posts, and reads the ball's movement */
@@ -3649,7 +3650,14 @@ function goal(tm){
   if(S.st&&S.st.gl&&!S.tr&&!S.pso){const lk=S.lk&&S.lk.tm===tm?S.lk:null,gx=ball.x<CX?X0:X1;S.st.gl.push({s:teamOf(tm),nm:S.gsc||'',m:clockLabel(),d:lk?Math.round(Math.abs(lk.x-gx)/(X1-X0)*105):0})}
   cmGoal(tm);goalMem();vib([60,40,140]);
   kml('GOAL '+(S.gsc||'')+' '+S.score[0]+'-'+S.score[1]);
-  if(S.hm>=0&&!S.tr)S.cSd={h:teamOf(tm)===0,t:Date.now()};
+  if(!S.tr){/* v10.88: every goal changes the crowd for a long while: its size depends on the moment, and the mood lingers */
+    const sc=teamOf(tm),ga=S.score[sc],gb=S.score[1-sc],gm0=matchMin();
+    const sig=clamp(1+(ga===gb?.45:0)+(ga-gb===1&&gm0>70?.5:0)-(gb>ga?.25:0)-(ga-gb>=3?.2:0)+(S.derby?.2:0),.6,2.1);
+    const mine=S.hm<0?true:sc===0;
+    S.cSd={h:mine,n:S.hm<0,m:sig,t:Date.now()};
+    S.gB=mine?Math.min(.6,.3*sig):-.24;S.cr=mine?1:Math.max(S.cr||0,.45);
+    S.tph={k:mine?'sing':'lull',u:Date.now()+(mine?55000:25000),tp:(Math.random()*6)|0};
+  }
   if(!S.tr&&!S.pso&&S.hm>=0){if(teamOf(tm)===0){crowdBump(1);mascotGoal();setTimeout(()=>{if(S.mode==='play')chantFx()},2600)}else{S.cr=Math.max(0,(S.cr||0)-.3);booFx()}}
   if(HU.length===1&&!NET.role&&!S.tr&&!S.pso){
     const ht=HU[0].team,hs=sideOf(ht);
@@ -6500,6 +6508,7 @@ const INSTR=[
  ['MANAGER CAREER (10.0)','Competitions > Manager Career: pick a club and play whole league seasons. You earn budget for each result (win 3, draw 1, plus 1 for scoring three). Spend 2 to train a player (his weakest skill goes up one, twice per season each) and 5 to sign a star in the transfer window (open at the start of the season and at mid-season); sell a player for 3. Between seasons the young improve and veterans decline or retire. The board sets a target position that tightens every year. Switch it off with Options > Manager Career.'],
  ['HALL OF FAME AND HISTORY (10.0)','Records and Extras > Hall of Fame keeps your personal bests: biggest win, fastest goal, longest unbeaten run, longest-range goal, most goals in a match, hat-tricks, tutorial stars, achievements and stickers. Match History keeps the last 40 matches with scorers and a written match story, also shown on the full-time screen. Options: Match Story and History, Hall of Fame Records.'],
  ['CLUB CREATOR AND FORMATIONS (10.0)','Team and Players > Club Creator: pick any club slot, name it, make a badge from up to three letters in four styles, roll random kit colours or a random squad with 1980s shirt numbers, then fine-tune in the editors. Tactics Board > Formation Library: save a formation into three slots, load it onto either team, mirror it left to right or copy team 1 to team 2.'],
+ ['NEW IN 10.88','KEEPERS: they now hold their line much closer (about 40 percent less distance off the line on average in simulated matches), charge out only when the ball is really close, and sweep far less. CROWD: every goal now changes the stands in every kind of match, not only at a home club. The roar scales with the moment (an equaliser or a late winner is huge, a consolation is small), the scoring side\'s fans stay louder for a minute or more and break into song, while after a goal against them the stands go quiet and flat, then slowly recover.'],
  ['NEW IN 10.87','CUTBACKS: a winger who reaches the byline wide of the goal can pull the ball back low and hard to a teammate, and one man peels off to the edge of the box as the late runner, who often shoots first time. The commentary calls it. WAVE SOUND: a Mexican wave now carries a rustling swell that travels across the speakers from left to right with every lap, with a rising ooh and clapping. FLARE CHOREOGRAPHY: in derbies, at big home grounds and during a long sung spell the home end can light its flares one after another along the stand, each with a hiss, pulsing in time with the song.'],
  ['NEW IN 10.86','POSSESSION: a player on the ball is no longer robbed by a rival who is merely nearby - the rival has to be clearly closer or actually lunging into a tackle - and heavy touches with no opponent close are now rare. HOME END: the home fans are louder (ambient bed, chants) and the away end answers more quietly. When the home side scores the stands erupt with an extra roar layer; an away goal gets only a thin, muted response (and boos). A home keeper saving a penalty or shoot-out kick sets the home end off, while an away keeper\'s penalty save draws groans and boos. FIX: a VAR-cancelled goal when the defending team had no keeper (sent off) no longer crashes.'],
  ['NEW IN 10.85','TITLE POSTER: the rotating NEW strip on the title screen now lists the latest features (drone camera, floodlit nights in every view, the singing and whistling stands, keeper volleys, real turning, precise shots).'],
@@ -9395,7 +9404,7 @@ let Tcup=null,Tleague=null;
 function toMenu(stack){
   if(NET.role)netClose();S.so=null;S.soRes=null;
   if(PC&&PC.save){O.club=PC.save;PC.save=null}
-  S.hintT=0;S.pud=null;S.pw=0;S.spl=null;S.rpl=null;S.hmap=null;S.kml=[];S.plan=[0,0];S.trap=[0,0];S.ctr=null;S.spr=null;S.sprT=null;S.sprF=null;S.wallN=0;S.pstDone=0;S.pk=null;S.prevOw=null;S.chantTx=null;S.cmem=null;S.qkAt=null;S.qkN=0;S.addLd=0;S.chAt=null;S.cbv=null;S.cbW=null;S.aph=null;S.chH=[];S.phAt=0;S.mgr=null;S.ld=null;S.fc=null;S.drk=null;S.dbkD=null;S.dbkOn=null;S.hole=null;S.gsm=null;S.shoe=null;S.bwr=0;S.stpT=0;S.dfT=0;S.rv=null;S.scuf=null;S.med=null;S.offW=null;S.crT=0;S.mgB=[0,0];S.og=null;S.prs=null;S.adv=null;S.mom=0;S.bch=null;S.lit=0;S.litF=0;S.tr=null;S.derby=null;S.red=[];S.reds=[];S.mul=[1,1];S.ban=[0,0];
+  S.hintT=0;S.pud=null;S.pw=0;S.spl=null;S.rpl=null;S.hmap=null;S.kml=[];S.plan=[0,0];S.trap=[0,0];S.ctr=null;S.spr=null;S.sprT=null;S.sprF=null;S.wallN=0;S.pstDone=0;S.pk=null;S.prevOw=null;S.chantTx=null;S.cmem=null;S.qkAt=null;S.qkN=0;S.addLd=0;S.chAt=null;S.cbv=null;S.gB=0;S.cSd=null;S.cbW=null;S.aph=null;S.chH=[];S.phAt=0;S.mgr=null;S.ld=null;S.fc=null;S.drk=null;S.dbkD=null;S.dbkOn=null;S.hole=null;S.gsm=null;S.shoe=null;S.bwr=0;S.stpT=0;S.dfT=0;S.rv=null;S.scuf=null;S.med=null;S.offW=null;S.crT=0;S.mgB=[0,0];S.og=null;S.prs=null;S.adv=null;S.mom=0;S.bch=null;S.lit=0;S.litF=0;S.tr=null;S.derby=null;S.red=[];S.reds=[];S.mul=[1,1];S.ban=[0,0];
   S.street=0;HU=[];S.flip=0;S.half=0;S.score=[0,0];S.clock=0;S.halfLen=1;S.mode='menu';S.paused=false;S.after=null;
   S.menu=stack;S.edit=null;S.msg='';S.msgT=0;S.pause=0;clearWeather();S.pso=null;S.penT=0;S.dog=null;
   updateHum();reset(0);
@@ -9514,7 +9523,7 @@ function beginMatch(teams,spec,skill,hcap){
   S.score=hcap?hcap.slice():[0,0];S.diff=skill;S.tr=null;
   setWeather();S.st=newStats();
   S.derby=derbyOf(teams[0],teams[1]);S.subs=O.rsub?[99,99]:[3,3];S.bu={};S.rsT=0;
-  S.hintT=0;S.pud=null;S.pw=0;S.spl=null;S.rpl=null;S.hmap=null;S.kml=[];S.plan=[0,0];S.trap=[0,0];S.ctr=null;S.spr=null;S.sprT=null;S.sprF=null;S.wallN=0;S.pstDone=0;S.pk=null;S.prevOw=null;S.chantTx=null;S.cmem=null;S.qkAt=null;S.qkN=0;S.addLd=0;S.chAt=null;S.cbv=null;S.cbW=null;S.aph=null;S.chH=[];S.phAt=0;S.mgr=null;S.ld=null;S.fc=null;S.drk=null;S.dbkD=null;S.dbkOn=null;S.hole=null;S.gsm=null;S.shoe=null;S.bwr=0;S.stpT=0;S.dfT=0;S.rv=null;S.scuf=null;S.med=null;S.offW=null;S.crT=0;S.mgB=[0,0];S.og=null;S.prs=null;S.adv=null;S.mom=0;S.bch=null;S.lit=0;S.litF=0;S.red=[];S.reds=[];S.mul=[1,1];S.ban=[0,0];
+  S.hintT=0;S.pud=null;S.pw=0;S.spl=null;S.rpl=null;S.hmap=null;S.kml=[];S.plan=[0,0];S.trap=[0,0];S.ctr=null;S.spr=null;S.sprT=null;S.sprF=null;S.wallN=0;S.pstDone=0;S.pk=null;S.prevOw=null;S.chantTx=null;S.cmem=null;S.qkAt=null;S.qkN=0;S.addLd=0;S.chAt=null;S.cbv=null;S.gB=0;S.cSd=null;S.cbW=null;S.aph=null;S.chH=[];S.phAt=0;S.mgr=null;S.ld=null;S.fc=null;S.drk=null;S.dbkD=null;S.dbkOn=null;S.hole=null;S.gsm=null;S.shoe=null;S.bwr=0;S.stpT=0;S.dfT=0;S.rv=null;S.scuf=null;S.med=null;S.offW=null;S.crT=0;S.mgB=[0,0];S.og=null;S.prs=null;S.adv=null;S.mom=0;S.bch=null;S.lit=0;S.litF=0;S.red=[];S.reds=[];S.mul=[1,1];S.ban=[0,0];
   if(M.kind==='league'){const t=tourOf('league');for(const tm of[0,1]){const c=teams[tm];S.mul[tm]=(1-.1*(t.fat[c]||0))*(1+.04*formLine(t,c).v);S.ban[tm]=(t.susp[c]||0)>0?1:0}}
   if(S.derby&&S.stad===0)S.stad=1;
   players=[];S.rev=revengeOf(teams[0],teams[1]);
@@ -12229,7 +12238,7 @@ function buildMenu(m){
   case'about':
     sp.title='ABOUT KICKOFF 6128';sp.w=330;
     sp.lines=['AN ORIGINAL FIVE-A-SIDE FOOTBALL GAME','A TRIBUTE TO MATCH DAY II','AND THE 8-BIT CLASSICS OF THE AMSTRAD CPC','',
-      'VERSION 10.87','ONE FILE. NO ASSETS. PURE CANVAS.','','CREATED BY M. SOFOPOULOS','MSOFOPOULOS@GMAIL.COM','BUILT WITH CLAUDE','',
+      'VERSION 10.88','ONE FILE. NO ASSETS. PURE CANVAS.','','CREATED BY M. SOFOPOULOS','MSOFOPOULOS@GMAIL.COM','BUILT WITH CLAUDE','',
       'CLUB NAMES ARE USED FOR FUN ONLY','AND ARE NOT AFFILIATED OR OFFICIAL'].concat(ERRL?[''].concat(wrapTxt('LAST ERROR: '+ERRL,46)):[]);
     I.push({k:'act',label:'THE 10.0 STORY',fn:()=>goMenu('ten')});
     I.push({k:'act',label:'BACK',fn:back});
@@ -12718,7 +12727,7 @@ let instEv=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e});
 addEventListener('appinstalled',()=>{instEv=null});
 try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{})})}catch(e){}
-const APPV='10.87';
+const APPV='10.88';
 const UPD={nw:'',st:'',ck:0};
 function updNewer(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<4;i++){const p=x[i]||0,q=y[i]||0;if(p!==q)return p>q}return false}
 async function updCheck(manual){

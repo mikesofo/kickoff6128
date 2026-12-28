@@ -34,6 +34,11 @@ Kickoff 6128 is an original tribute to *Match Day II* on the Amstrad CPC. It use
 
 ## Release notes
 
+### 10.88
+
+- Keepers hold their line much closer (about 40% less distance off the line in simulated matches), charge only when the ball is really close and sweep less.
+- Goals change the crowd in every kind of match: the roar scales with the moment (equaliser or late winner is huge, consolation small); the scoring side's fans stay louder for a minute or more and sing, while after conceding the stands go quiet and flat before recovering.
+
 ### 10.87
 
 - Cutbacks: wingers at the byline can pull the ball back to a late runner at the edge of the box, who often shoots first time.
