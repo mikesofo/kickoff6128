@@ -34,6 +34,16 @@ Kickoff 6128 is an original tribute to *Match Day II* on the Amstrad CPC. It use
 
 ## Release notes
 
+### 10.89
+
+- Weak foot: players have a natural and a weaker foot; kicks across the body on the weaker foot are less accurate and softer (some players are two-footed), with commentary.
+- Keepers play out from the back when unpressed and punt long under pressure.
+- Call explanations: a banner says why offside, advantage, a foul, a card, a penalty or a VAR decision was given.
+- Pause menu: restart match from kick off.
+- Title screen shows the last match with scorers.
+- Career: injuries last 3 matches (-1 pace and accuracy) and a scoring run gives +1 shooting.
+- New options: weak foot, play out from the back, call explanations.
+
 ### 10.88
 
 - Keepers hold their line much closer (about 40% less distance off the line in simulated matches), charge only when the ball is really close and sweep less.
